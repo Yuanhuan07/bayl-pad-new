@@ -1,0 +1,22 @@
+主险字段：
+policyNo   // 保单号
+yibaozhang // 已保障 生效日期距当天，算多少天，满365 则变成一年
+className // 险种名称
+status // 保单状态
+insuredName // 被保险人
+coveragePeriod // 保障期限
+issueDate   // 生效日期
+nextPayDate // 下次交费日期
+payTM // 交费年限
+curBllngPrem // 期交保费
+notPayPeriod // 剩余交费期数
+amt // 主险保额
+cashValue // 现金价值
+yilinfjfj // 已领给付金
+ lipeishifu // 理赔实付
+daikuanbenxi // 贷款本息
+extPadAmt // 垫交本息
+shenguer // 身故受益人
+附加险字段与主险一致 取同主险下的 additionalInsuranceList
+
+

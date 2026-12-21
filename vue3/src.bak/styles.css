@@ -1,0 +1,371 @@
+@font-face {
+  font-family: "DIN Alternate Local";
+  src: url("./assets/fonts/DIN-Alternate-Bold-MasterGo.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+}
+
+:root {
+  --biz-primary: #025cea;
+  --biz-text: #17204d;
+  --biz-muted: #7e849f;
+}
+* { box-sizing: border-box; }
+html, body, #app, .van-config-provider { width: 100%; height: 100%; margin: 0; padding: 0; }
+body {
+  font-family: "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+  color: var(--biz-text);
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font-family: inherit; }
+
+.app-shell {
+  height: 100dvh;
+  min-width: 760px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: linear-gradient(156deg, #eaf2ff 0%, #e3edff 48%, #e8efff 100%);
+}
+
+/* 顶部导航：照搬 source/src/components/PublicHeader.vue 原始样式 */
+.app-header { flex: none; background: transparent; }
+.biz-navbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 24px 8px 20px; }
+.nav-primary { display: flex; align-items: center; gap: 24px; min-width: 0; }
+.nav-icon-btn { display: flex; width: 24px; height: 24px; flex: none; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.nav-icon-btn img { width: 24px; height: 24px; }
+.nav-tabs { display: flex; align-items: flex-start; flex: none; height: 36px; }
+.nav-tabs button {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 6px 12px 0; border: 0; background: transparent; color: #7e849f;
+  font: 500 18px/24px "PingFang SC", "Microsoft YaHei", sans-serif; white-space: nowrap; cursor: pointer;
+}
+.nav-tabs button::after { content: ''; width: 40px; height: 3px; border-radius: 2px; background: transparent; }
+.nav-tabs button.active { color: #17204d; }
+.nav-tabs button.active::after { background: #025cea; }
+.result-tabs { display: flex; align-items: center; gap: 8px; }
+.result-tab-item {
+  display: flex; align-items: center; gap: 6px; flex: none; padding: 7px 12px;
+  border-radius: 24px; background: #eff3fd; color: #576999;
+  font: 400 16px/22px "PingFang SC", "Microsoft YaHei", sans-serif; white-space: nowrap;
+}
+.result-tab-item.active { background: linear-gradient(180deg, #2d55ff, #91a9ff); color: #fff; }
+.result-tab-label, .result-tab-close { display: flex; align-items: center; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.result-tab-close, .result-tab-close img { width: 18px; height: 18px; flex: none; }
+.nav-actions { display: flex; align-items: center; gap: 12px; flex: none; }
+.more-text {
+  display: flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none;
+  color: #17204d; font: 400 16px/22px "PingFang SC", "Microsoft YaHei", sans-serif; white-space: nowrap; cursor: pointer;
+}
+.more-text img { width: 16px; height: 16px; flex: none; }
+.more-text img.expanded { transform: rotate(180deg); }
+.stay-btn {
+  padding: 8px 12px; border: 0; border-radius: 24px; background: rgba(2, 92, 234, .1);
+  color: #025cea; font: 500 16px/22px "PingFang SC", "Microsoft YaHei", sans-serif; white-space: nowrap; cursor: pointer;
+}
+.more-menu-popup {
+  box-sizing: border-box; position: fixed; z-index: 12001; overflow: auto;
+  width: 160px; margin: 0; padding: 0 16px; border-radius: 16px;
+  background: #fff; box-shadow: 0 6px 16px rgba(0, 0, 0, .2); overscroll-behavior: contain;
+}
+.more-menu-popup button {
+  display: flex; align-items: center; gap: 8px; width: 100%; height: 48px;
+  margin: 0; padding: 12px 0; border: 0; border-bottom: 1px solid #ebedf0;
+  background: none; color: #17204d; font: 400 16px/22px "PingFang SC", "Microsoft YaHei", sans-serif;
+  white-space: nowrap; text-align: left; cursor: pointer;
+}
+.more-menu-popup button:last-child { border-bottom: 0; }
+.more-menu-popup img { width: 24px; height: 24px; flex: none; }
+.more-menu-popup button:focus-visible { outline: 2px solid #dce8ff; outline-offset: -2px; }
+@media (max-width: 960px) {
+  .biz-navbar, .nav-primary { flex-wrap: wrap; }
+  .nav-primary { gap: 16px; }
+  .result-tabs { flex-wrap: wrap; }
+  .nav-actions { margin-left: auto; }
+}
+
+/* 工作区 */
+.workspace { flex: 1; min-height: 0; display: flex; gap: 12px; padding: 0 20px 0 24px; }
+.page-host { display: flex; flex: 1; min-width: 0; min-height: 0; }
+.overview-host { display: contents; }
+.sidebar {
+  width: 264px; flex: none; display: flex; flex-direction: column; gap: 16px;
+  padding: 24px 14px 88px 0; overflow-y: auto; scrollbar-width: none;
+}
+.content { flex: 1; min-width: 0; padding: 24px 4px 88px 0; overflow-y: auto; scrollbar-width: none; }
+.sidebar::-webkit-scrollbar, .content::-webkit-scrollbar, .detail-scroll::-webkit-scrollbar, .result-scroll::-webkit-scrollbar { display: none; }
+
+.side-card, .biz-group {
+  border: 1px solid rgba(255, 255, 255, .78);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 3px 3px 12px rgba(82, 100, 167, .12), inset 0 -.19px 1.62px rgba(255, 255, 255, .9);
+}
+.van-cell-group.side-card, .van-cell-group.biz-group { margin: 0; overflow: hidden; }
+.side-card { flex: none; }
+.card-title, .van-cell-group__title {
+  position: relative; padding: 14px 16px 0 27px; color: var(--biz-text);
+  font-size: 18px; line-height: 24px; font-weight: 600;
+}
+.card-title::before, .van-cell-group__title::before {
+  content: ''; position: absolute; left: 11px; top: 18px; width: 5px; height: 16px;
+  border-radius: 4px; background: linear-gradient(180deg, #025cea, #07a6fc);
+}
+.card-title { display: flex; align-items: center; justify-content: space-between; }
+
+/* 客户信息：照搬 source/src/App.vue + reference/mastergo-latest/保障一览.html */
+.customer-card {
+  padding: 14px 16px; border-radius: 16px; min-height: 236px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.section-title { display: flex; align-items: center; justify-content: space-between; }
+.section-title h2 {
+  margin: 0; padding-left: 11px; position: relative;
+  font-size: 18px; line-height: 24px; font-weight: 600;
+}
+.section-title h2::before {
+  content: ''; position: absolute; left: 0; top: 4px; width: 5px; height: 16px;
+  border-radius: 4px; background: linear-gradient(180deg, #025cea, #07a6fc);
+}
+.privacy-button { width: 22px; height: 22px; padding: 2px; border: 0; background: transparent; cursor: pointer; }
+.privacy-button img { display: block; width: 18px; height: 18px; }
+.customer-row { display: flex; align-items: center; gap: 12px; }
+.customer-avatar { width: 52px; height: 52px; flex: none; border-radius: 14.08px; }
+.customer-info { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.customer-name { display: flex; align-items: center; gap: 8px; }
+.customer-name b { color: #17204d; font-size: 18px; line-height: 24px; font-weight: 600; }
+.complaint-button { width: 24px; height: 24px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.complaint-button img { display: block; width: 24px; height: 24px; object-fit: contain; }
+.customer-info span { color: #7e849f; font-size: 15px; line-height: 21px; font-weight: 400; }
+.tags { display: flex; gap: 8px; }
+.tags em {
+  font-style: normal; font-size: 14px; line-height: 20px; padding: 2px 6px;
+  border-radius: 4px; font-weight: 500; white-space: nowrap;
+}
+.tags em:first-child { color: #5907fc; background: #f0edff; }
+.tags em:last-child { color: #025cea; background: #eaf2ff; }
+.family-total {
+  padding: 10px 12px; border: 1px solid #dce8ff; border-radius: 10px;
+  background: #f6f9ff; display: grid; gap: 8px;
+}
+.family-total div { display: flex; align-items: center; justify-content: space-between; }
+.family-total span { color: #7e849f; font-size: 15px; line-height: 21px; font-weight: 400; }
+.family-total b { color: #17204d; font-size: 16px; line-height: 22px; font-weight: 500; }
+
+/* 家庭保障：照搬 source/src/App.vue + styles.css 的手风琴 */
+.family-card { padding: 14px 16px; }
+.person {
+  width: 100%; margin-top: 10px; padding: 10px;
+  border: 1px solid #dce8ff; border-radius: 10px;
+  background: #fff; text-align: left; color: #17204d; cursor: pointer;
+  font-family: inherit;
+}
+.person:first-of-type { margin-top: 12px; }
+.person-head, .person-line { display: flex; align-items: center; }
+.member-avatar { width: 30px; height: 30px; margin-right: 6px; flex: none; }
+.person-head b { font-size: 16px; line-height: 22px; font-weight: 500; }
+.person-head i {
+  margin-left: 5px; padding: 2px 4px; border: 1px solid #025cea; border-radius: 2px;
+  background: transparent; color: #025cea; font-size: 12px; line-height: 16px;
+  font-style: normal; font-weight: 400;
+}
+.direction { width: 14px; height: 14px; margin-left: auto; transition: transform .2s; }
+.direction.collapsed { transform: rotate(180deg); }
+.person-line {
+  justify-content: space-between; margin-top: 6px;
+  font-size: 15px; line-height: 21px; color: #7e849f;
+}
+.person-line strong { color: #17204d; font-size: 16px; line-height: 22px; font-weight: 500; white-space: nowrap; }
+.person-detail {
+  margin-top: 10px; padding-top: 9px; border-top: 1px dashed #d9e3f7;
+  display: grid; gap: 12px; font-size: 15px; line-height: 21px;
+}
+.person-detail div { display: flex; flex-direction: column; gap: 3px; }
+.person-detail span { color: #8793b3; }
+.person-detail b { color: #17204d; font-weight: 500; }
+
+/* 指标卡：照搬 source/src/styles.css 的 .metric 系列 */
+.metric-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px; margin-bottom: 16px;
+}
+.metric {
+  height: 92px; padding: 14px 16px; border-radius: 16px;
+  color: #fff; position: relative; overflow: hidden;
+}
+.metric-heading { display: flex; align-items: baseline; gap: 0; width: fit-content; }
+.metric-heading span { font-size: 15px; line-height: 22px; font-weight: 500; }
+.metric-heading small { font-size: 15px; line-height: 21px; font-weight: 400; opacity: .7; margin-left: -3px; }
+.metric-visibility {
+  position: absolute; z-index: 2; top: 12px; right: 14px;
+  width: 20px; height: 20px; padding: 2px; border: 0; background: transparent; cursor: pointer;
+}
+.metric-visibility img { display: block; width: 16px; height: 16px; }
+.metric strong {
+  display: block; margin-top: 9px; font-family: "DIN Alternate Local", sans-serif;
+  font-size: 26px; line-height: 32px; font-weight: 700; font-synthesis: none;
+}
+.metric > img { position: absolute; right: -2px; bottom: -2px; width: 44px; height: 44px; object-fit: contain; }
+.metric.empty { cursor: help; }
+.metric-0 { background: linear-gradient(180deg, #31a0ff 0%, #3bc1ff 99%); box-shadow: inset 0 -6px 8px rgba(142, 208, 255, .44); }
+.metric-1 { background: linear-gradient(180deg, #4980ff 0%, #83b0ff 97%); box-shadow: inset 0 -6px 8px rgba(240, 246, 255, .17); }
+.metric-2 { background: linear-gradient(181deg, #7274ff 28%, #899cff 100%); box-shadow: inset 0 -6px 8px rgba(240, 246, 255, .17); }
+
+/* 业务卡片：照搬 source/src/styles.css + retention-upgrade.css */
+.business {
+  padding: 14px 16px; margin-bottom: 16px; position: relative;
+  background: #fff; border: 1px solid rgba(255, 255, 255, .78); border-radius: 16px;
+  box-shadow: 3px 3px 12px rgba(82, 100, 167, .12);
+}
+.business-title { display: flex; align-items: center; justify-content: space-between; }
+.business-title h2 {
+  display: flex; align-items: baseline; gap: 0; margin: 0; padding-left: 11px;
+  position: relative; font-size: 18px; line-height: 24px; font-weight: 600;
+}
+.business-title h2::before {
+  content: ''; position: absolute; left: 0; top: 4px; width: 5px; height: 16px;
+  border-radius: 4px; background: linear-gradient(180deg, #025cea, #07a6fc);
+}
+.business-title h2 small {
+  color: rgba(23, 32, 77, .7); font-size: 15px; line-height: 21px;
+  font-weight: 400; margin-left: -3px;
+}
+.status-badge { position: absolute; right: 0; top: 0; width: 55px; height: 22px; display: block; }
+
+.premium { min-height: 147px; }
+.premium-cols { display: grid; grid-template-columns: 1fr 1fr; margin-top: 14px; }
+.premium-cols h3 { display: flex; align-items: center; gap: 4px; margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+.premium-cols h3 img { width: 16px; height: 16px; vertical-align: middle; }
+.premium-cols span, .payout-summary > div > span { font-size: 16px; line-height: 22px; color: #7e849f; font-weight: 400; }
+.premium-cols b, .payout b {
+  font-family: "DIN Alternate Local", sans-serif; font-size: 20px; line-height: 24px;
+  font-weight: 700; font-synthesis: none;
+}
+.premium-cols b { font-size: 18px; line-height: 22px; }
+.retention-premium-amount { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.retention-premium-amount > span {
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 15px;
+  line-height: 21px; font-weight: 400; color: #7e849f;
+}
+.data-row { display: grid; grid-template-columns: 1fr; margin-top: 12px; }
+.data-row > div, .short-term > div { display: flex; flex-direction: column; gap: 7px; }
+.short-term { padding-left: 16px; border-left: 1px solid #e2e8f6; }
+.short-term > div { margin-top: 12px; }
+
+.debt-groups {
+  display: grid; grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+  align-items: stretch; gap: 16px; margin-top: 12px;
+}
+.debt-divider { width: 1px; background: #ebedf0; }
+.debt-group { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.debt-total, .debt-breakdown > div { display: flex; flex-direction: column; gap: 8px; }
+.debt-total span, .debt-breakdown span { color: #7e849f; font-size: 15px; line-height: 21px; font-weight: 400; }
+.debt-total b, .debt-breakdown b { font-family: "DIN Alternate Local", sans-serif; font-weight: 700; font-synthesis: none; }
+.debt-total b { font-size: 20px; line-height: 24px; }
+.debt-breakdown b { color: #17204d; font-size: 18px; line-height: 22px; }
+.retention-loan-amount { display: flex; align-items: baseline; gap: 8px; }
+.retention-loan-amount button {
+  display: flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none;
+  color: #025cea; font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 13px; line-height: 18px; font-weight: 400; cursor: pointer;
+}
+.retention-loan-amount button img { width: 16px; height: 16px; }
+.debt-breakdown {
+  display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr);
+  align-items: center; gap: 12px; padding: 10px;
+  border: 1px solid #dce8ff; border-radius: 10px; background: #f6f9ff;
+}
+.operator-icon { width: 24px; height: 24px; display: block; justify-self: center; align-self: center; flex: none; }
+
+.payout-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 14px; }
+.payout-summary > div { display: flex; flex-direction: column; gap: 7px; }
+.payout-summary p { margin: 0; display: flex; align-items: center; gap: 8px; }
+.payout-summary button, .payout a, .payout-details a {
+  display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none;
+  color: #025cea; font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 13px; line-height: 18px; font-weight: 400; cursor: pointer;
+  text-decoration: none; white-space: nowrap;
+}
+.payout-summary button img, .payout a img, .payout-details a img { width: 16px; height: 16px; flex: none; }
+.retention-future-label { display: flex; align-items: center; gap: 6px; }
+.down { transform: rotate(180deg); }
+.payout-details {
+  position: relative; margin-top: 12px; padding: 16px;
+  background: linear-gradient(180deg, #f0f5ff 0%, #f6fbff 97%);
+  border-radius: 12px; display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
+}
+.payout-details::before {
+  content: ''; position: absolute; left: calc((100% + 24px) / 3 + 42px); top: -7px;
+  border-right: 8px solid transparent; border-bottom: 8px solid #f0f5ff; border-left: 8px solid transparent;
+}
+.payout-details > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.payout-details span {
+  display: flex; align-items: center; gap: 6px; color: #7e849f;
+  font-size: 16px; line-height: 22px; font-weight: 400; white-space: normal;
+}
+.payout-details span img { width: 16px; height: 16px; vertical-align: middle; }
+.payout-details b { font-size: 18px; line-height: 22px; }
+.payout-amount-detail { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; white-space: nowrap; }
+.payout-detail-link { flex: none; padding: 0; border: 0; background: none; cursor: pointer; }
+
+/* 保单明细 */
+.detail-scroll { padding: 24px 24px 88px !important; }
+.detail-scroll .van-cell-group { max-width: 1150px; margin: 0 auto; }
+.detail-scroll .detail-head-group { border-radius: 16px; overflow: hidden; box-shadow: 3px 3px 12px rgba(82, 100, 167, .12); }
+.detail-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; padding: 14px 16px; border-bottom: 1px solid #ebedf0; }
+.policy-heading { display: flex; align-items: center; gap: 12px; white-space: nowrap; font-size: 18px; line-height: 24px; font-weight: 600; }
+.policy-heading::before { content: ''; width: 5px; height: 16px; border-radius: 4px; background: linear-gradient(180deg, #025cea, #07a6fc); }
+.policy-heading b { color: var(--biz-primary); font-size: 16px; font-weight: 500; }
+.policy-heading span { color: var(--biz-muted); font-size: 16px; font-weight: 400; }
+.policy-filters { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.policy-search.van-search { width: 142px; padding: 0; background: transparent; }
+.policy-search .van-search__content { height: 38px; padding-left: 8px; border-radius: 6px; background: #fff; }
+.policy-search .van-field__control { font-size: 16px; }
+.policy-dropdown.van-dropdown-menu { height: 38px; background: transparent; box-shadow: none; }
+.policy-dropdown .van-dropdown-menu__bar { height: 38px; background: transparent; box-shadow: none; }
+.policy-dropdown .van-dropdown-menu__item { padding: 0 8px; font-size: 16px; color: var(--biz-muted); }
+.detail-scroll .policy-card { border-radius: 0; border-bottom: 1px solid #ebedf0; box-shadow: none; }
+.detail-scroll .policy-card:last-child { border-bottom: 0; }
+.policy-card .van-cell { padding: 8px 16px; }
+.policy-card .van-cell__title { min-width: 0; line-height: 24px; }
+.policy-card .van-cell__value { flex: none; }
+.policy-check { display: flex; align-items: center; height: 100%; }
+.policy-check .van-checkbox__icon { font-size: 22px; }
+.policy-field-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 16px; padding: 12px 16px; font-size: 16px; line-height: 22px; }
+.policy-field-grid > div { display: flex; align-items: baseline; gap: 4px; min-width: 0; white-space: nowrap; }
+.policy-field-grid > div > span:first-child { flex: none; color: var(--biz-muted); }
+.policy-field-grid > div > span:last-child { overflow: hidden; color: var(--biz-text); font-weight: 500; text-overflow: ellipsis; }
+.policy-field-grid .van-button { height: auto; padding: 0; border: 0; background: transparent; color: var(--biz-primary); font-size: 16px; font-weight: 500; }
+.policy-addon { margin: 0 16px 12px; padding: 6px 0; border-radius: 12px; background: linear-gradient(180deg, #f0f5ff, #f6fbff 97%); }
+.policy-addon .van-collapse-item__title, .policy-card .van-collapse-item__title { min-height: 0; padding: 8px 16px !important; font-size: 16px; }
+.policy-addon .van-collapse-item__content, .policy-card .van-collapse-item__content { padding: 0 0 12px !important; background: transparent; color: var(--biz-text); }
+
+/* 测算结果 */
+.result-scroll { padding: 24px 24px 88px !important; }
+.result-scroll .van-cell-group { max-width: 1150px; margin: 0 auto 16px; border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 3px 3px 12px rgba(82, 100, 167, .12); }
+.result-scroll .van-cell-group__title { padding: 14px 16px; }
+.result-scroll .van-notice-bar { margin: 0; padding: 0 12px; }
+.formula { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 16px; border: 1px solid rgba(255, 82, 87, .2); border-radius: 10px; background: rgba(255, 82, 87, .09); }
+.formula-term { display: inline-flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.formula-term span { color: var(--biz-muted); font-size: 15px; line-height: 21px; }
+.formula-term b, .formula-total { font-family: "DIN Alternate Local", sans-serif; font-size: 20px; line-height: 24px; font-weight: 700; }
+.formula-total { color: #ff5257; }
+.operator { color: #ff5257; font-size: 18px; font-weight: 500; }
+
+/* 弹窗与底部操作栏 */
+.popup-body { height: 72%; display: flex; flex-direction: column; }
+.popup-scroll { flex: 1; min-height: 0; overflow-y: auto; }
+.popup-footer { flex: none; padding: 10px 14px; background: #fff; border-top: 1px solid #ebedf0; }
+.actions-bar { flex: none; display: flex; justify-content: space-between; gap: 12px; padding: 12px 24px; background: rgba(255, 255, 255, .72); border-top: 1px solid rgba(255, 255, 255, .8); }
+.actions-bar .van-button { flex: 1; height: 40px; border-radius: 8px; font-size: 18px; }
+.actions-bar.detail-actions { justify-content: center; gap: 16px; }
+.actions-bar.detail-actions .van-button { flex: none; padding: 0 24px; }
+
+@media (max-width: 900px) {
+  .sidebar { width: 240px; }
+  .policy-field-grid { column-gap: 8px; font-size: 14px; }
+  .workspace { padding: 0 14px; }
+}

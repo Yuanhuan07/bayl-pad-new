@@ -1,0 +1,136 @@
+贷款测算 / 复效测算 / 退保金测算 —— 真实数据接入核对
+核对时间：2026-12-11
+核对范围：结果页取数链路、样例字段映射、汇总口径、资格判断、适配器写入情况
+说明：本文件只记录现状，未改动任何代码。
+
+
+========================================
+一、总览结论
+========================================
+三个测算里，只有【退保金测算】完整接入了真实数据。
+【贷款测算】和【复效测算】的明细样例值在真实数据下会回退到 mock。
+
+原因：真实适配器 dataAdapter.js 的 buildPolicyItem() 只写入了 calculations.surrender，
+没有写 calculations.loan 和 calculations.reinstatement。
+结果页的 getLoanSample() / getReinstatementSample() 优先读 policy.calculations.xxx，
+读不到就按 policy.number 去 mock 字典找，真实保单号不在字典里，所以显示空/不符合。
+
+汇总函数、资格判断、字段口径这三块三个测算都已按真实字段写好，不受影响。
+缺的只是两处 calculations 样例生成。
+
+
+========================================
+二、接入状态逐项
+========================================
+
+【退保金测算】  ✅ 已接真实
+  样例生成：dataAdapter.js  buildSurrenderCalculation(raw, addonRaws)
+  适配器写入：buildPolicyItem() → calculations.surrender
+  结果页取数：getSurrenderSample(policy)
+             = policy.calculations.surrender || calculationSamples[policy.number] || {}
+  真实数据下取到的是真实字段值。
+
+【贷款测算】  ⚠️ 明细样例仍走 mock
+  样例生成：loanCalculation.js  loanUnitSample(unit)（真实字段，附险逐单元）
+  适配器写入：无（未写 calculations.loan）
+  结果页取数：getLoanSample(policy)
+             = policy.calculations.loan || loanSamples[policy.number]
+             || { status:'ineligible', reason:'--', source:'user-mock' }
+  真实数据下回退到 mock 字典；保单号不匹配时显示不符合。
+
+【复效测算】  ⚠️ 明细样例仍走 mock
+  样例生成：mockData.js  reinstatementUnitSample(unit)（真实字段，附险逐单元）
+  适配器写入：无（未写 calculations.reinstatement）
+  结果页取数：getReinstatementSample(policy)
+             = policy.calculations.reinstatement || reinstatementSamples[policy.number]
+             || { eligible:false, reason:'--', eligibilityPending:true, source:'mock-pending' }
+  真实数据下回退到 mock 字典；保单号不匹配时显示空态。
+
+
+========================================
+三、字段映射（已按真实字段写好）
+========================================
+
+贷款测算（loan 模块，与 base 同级）
+  测算类型      loan.loanType
+  最高可贷      loan.csMaxLoanAmt
+  测评期限      固定展示「6个月」（不取字段）
+  测算利率      loan.csNewRate
+  预估利息      loan.csInterest
+  贷款本息      loan.loanAmountAndRate
+  贷款利率      loan.csNewRate
+  贷款本金      loan.loanAmount
+  贷款利息      loan.loanAllRate（不是 repRateAmount）
+  逾期利息      loan.externalRateAmount（截图未列，保留现状）
+  逾期利率      loan.externalRate（字段暂未知，待确认）
+  不符合原因    loan.noLondesc
+
+复效测算（reinst 模块，与 base 同级）
+  被保险人      relation.insuredName
+  支持复效判断  reinst.isReinst=='1'（已统一，旧字段 canReinst 不再用于判断）
+  失效日期      reinst.invdate
+  期交保费      reinst.bllngAmnt
+  复效期数      reinst.period
+  复效利率      reinst.revrate
+  复效金额      reinst.jfamount
+  实际利息      reinst.realRateAmount
+  实际金额合计  reinst.realAmount
+  不符合原因    reinst.noReinstdesc
+  注：复效测算没有「复效利息 / 折扣利息」两个字段，已取消相关拆分展示与公式提示
+
+退保金测算（surr / loan 模块，与 base 同级）
+  被保险人      relation.insuredName
+  终止类型      surr.endtype
+  下次交费日期  surr.nextPayDate
+  退保金        surr.retAmt
+  实际退保金    surr.sjTbAmt
+  被保人待领取  surr.otherUnpaidAmt
+  暂存金余额    surr.trans_loan_amt
+  保单欠款      loan.loanAmountAndRate(贷款本息) + loan.extPadAmt(垫交本息)  [当前单元两项相加，与问号气泡同源；旧口径 extLoanAmt 已废弃]
+  累计交费      surr.allpayamt
+  责任起期      surr.zrqq
+
+
+========================================
+四、汇总口径（已写好，主险 + 附险逐单元累计）
+========================================
+
+贷款测算
+  贷款本金累计 = 列表中贷款本金合计（loan.loanAmount）
+  贷款利息累计 = 列表中贷款利息合计（loan.loanAllRate）
+  合计贷款本息 = 贷款本金累计 + 贷款利息累计
+  其他未勾选保单贷款本息未还合计 = 保单明细中未勾选的主附险 loan.extLoanAmt 累计
+  函数：getLoanSummary(eligiblePolicies, allPolicies, selectedPolicies)
+
+复效测算
+  合计金额 = 复效金额累计（jfamount）+ 实际利息累计（realRateAmount）
+  函数：getReinstatementSummary(eligiblePolicies)
+
+退保金测算
+  合计 = 实际退保金累计 + 被保人待领取累计 + 暂存金余额累计 - 保单欠款累计
+  （文档 4.4.3.4：保单欠款为减项；2026-12-17 由"四项全加"改为减号。文档"暂存金额"即页面"暂存金余额"）
+  函数：getCalculationSummary(policies)
+
+
+========================================
+五、资格判断（已接真实字段）
+========================================
+  贷款      unitEligible(unit,'loan')           loan.isLoan=='1' 或 loan.isHkFlag=='1'
+            authFlag=='1' 属需授权，不算可测
+  复效      unitEligible(unit,'reinstatement')  reinst.isReinst=='1'
+  退保      unitEligible(unit,'surrender')      surr.canSurr=='1'
+  保单级显示：policyEligible() 主险或任一附险可测即显示顶部保单号
+  文件：utils/calcSplit.js
+
+
+========================================
+六、待办（缺的两处真实数据接入）
+========================================
+1. dataAdapter.js 的 buildPolicyItem() 补 calculations.loan
+   把 loanCalculation.js 的单元级样例逻辑搬进适配器，主险 + 每张附险逐单元生成。
+
+2. dataAdapter.js 的 buildPolicyItem() 补 calculations.reinstatement
+   把 reinstatementUnitSample 的单元级逻辑搬进适配器，主险 + 每张附险逐单元生成。
+
+补完后三个测算在真实数据下都走真实字段，mock 预览不受影响
+（适配器只在 buildPageData 真实入口使用）。
