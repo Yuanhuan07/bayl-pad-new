@@ -107,14 +107,11 @@ const toggleSelected = policy => {
     else next.delete(number)
   }
   sync(policy.number)
-  // 爱满家：同步所有将当前保单列为从单的保单，包括被筛选隐藏的保单。
-  const number = String(policy.number ?? '').trim()
-  if (number) {
-    for (const item of props.policies) {
-      if (String(item.raw?.other?.amjRiderPolicyNo ?? '').trim() === number) {
-        sync(item.number)
-      }
-    }
+  // 仅主险带动爱满加，从完整列表中查找，包含被筛选隐藏的保单。
+  const riderNo = String(policy.raw?.other?.amjRiderPolicyNo ?? '').trim()
+  if (riderNo) {
+    const rider = props.policies.find(item => String(item.number).trim() === riderNo)
+    if (rider) sync(rider.number)
   }
   emit('selection-change', [...next])
 }

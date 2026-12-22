@@ -207,8 +207,8 @@ const policyMockData = {
 
   // ===== other =====
   other: {
-    amjMainPolicyNo: "P2024000299871", // 爱满家主单保单号
-    amjRiderPolicyNo: "" // 爱满家从单保单号
+    amjMainPolicyNo: "", // 爱满加主单保单号
+    amjRiderPolicyNo: "P2024000299871" // 爱满加从单保单号
   },
 
   // ===== 附加险列表（每项与主险同样的同级结构） =====
@@ -386,7 +386,7 @@ const policyMockData = {
         isReinst: "1"
       },
       other: {
-        amjMainPolicyNo: "P2024000299871", // 爱满家主单保单号
+        amjMainPolicyNo: "", // 爱满家主单保单号
         amjRiderPolicyNo: "" // 爱满家从单保单号
       },
       additionalInsuranceList: []        // 附加险自身也带附加险列表（通常为空）
@@ -564,7 +564,7 @@ const policyMockData = {
         isReinst: "0"                    // 复效测算信息
       },
       other: {
-        amjMainPolicyNo: "P2024000299871", // 爱满家主单保单号
+        amjMainPolicyNo: "", // 爱满家主单保单号
         amjRiderPolicyNo: "" // 爱满家从单保单号
       },
       additionalInsuranceList: []        // 附加险自身也带附加险列表（通常为空）

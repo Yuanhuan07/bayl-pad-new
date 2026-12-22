@@ -148,7 +148,7 @@ const clone = value => JSON.parse(JSON.stringify(value))
 const mockPolicySeeds = [
   // 场景：需贷款授权 + 不可复效（无附险）
   {
-    policyNo: 'P2024000299871', other: { amjRiderPolicyNo: MAIN_POLICY_NO },
+    policyNo: 'P2024000299871', other: { amjMainPolicyNo: MAIN_POLICY_NO },
     className: '需授权·不可复效·可退保金测算', classType: '年金险',
     status: '有效', isValid: '1', issueDate: '2024-07-01', insuredName: '王建国', ownerName: '王建国',
     cashValue: 86000, amt: 150000, curBllngPrem: 20000, payPrem: 60000, nextPayDate: '2027-07-01',
@@ -270,7 +270,7 @@ const buildPolicyUnit = policy => {
 export const policies = [buildPolicyUnit(rawPolicy), ...mockPolicyBases.map(buildPolicyUnit)]
 
 export const initialPolicySelection = policies
-  .filter(policy => policy.number === MAIN_POLICY_NO || policy.raw.other?.amjRiderPolicyNo === MAIN_POLICY_NO)
+  .filter(policy => policy.number === MAIN_POLICY_NO || policy.number === rawPolicy.other?.amjRiderPolicyNo)
   .map(policy => policy.number)
 export const initialPolicyExpansion = [MAIN_POLICY_NO]
 
