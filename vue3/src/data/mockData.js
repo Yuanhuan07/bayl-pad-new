@@ -148,7 +148,8 @@ const clone = value => JSON.parse(JSON.stringify(value))
 const mockPolicySeeds = [
   // 场景：需贷款授权 + 不可复效（无附险）
   {
-    policyNo: 'P2024000299871', className: '需授权·不可复效·可退保金测算', classType: '年金险',
+    policyNo: 'P2024000299871', other: { amjRiderPolicyNo: MAIN_POLICY_NO },
+    className: '需授权·不可复效·可退保金测算', classType: '年金险',
     status: '有效', isValid: '1', issueDate: '2024-07-01', insuredName: '王建国', ownerName: '王建国',
     cashValue: 86000, amt: 150000, curBllngPrem: 20000, payPrem: 60000, nextPayDate: '2027-07-01',
     loan: { isLoan: '0', authFlag: '1', isHkFlag: '0', canLoan: false, noLondesc: '需贷款授权' },
@@ -220,6 +221,7 @@ function clearLoanRecord (loan) {
 function buildMockBase (seed) {
   const policy = clone(rawPolicy) // 同级结构：base 基本信息 + 顶层各模块
   const base = policy.base
+  policy.other = { ...seed.other } // 不继承模板的爱满家主从单关系
   base.policyNo = seed.policyNo
   base.className = seed.className
   base.classType = seed.classType
@@ -237,6 +239,7 @@ function buildMockBase (seed) {
   const addonTemplate = rawPolicy.additionalInsuranceList[rawPolicy.additionalInsuranceList.length - 1]
   policy.additionalInsuranceList = (seed.addons || []).map(addon => {
     const item = clone(addonTemplate) // 附加险同样是同级结构
+    item.other = { ...addon.other }
     item.base.policyNo = addon.policyNo
     item.base.className = addon.className
     item.base.status = addon.status
@@ -266,7 +269,9 @@ const buildPolicyUnit = policy => {
 
 export const policies = [buildPolicyUnit(rawPolicy), ...mockPolicyBases.map(buildPolicyUnit)]
 
-export const initialPolicySelection = [MAIN_POLICY_NO]
+export const initialPolicySelection = policies
+  .filter(policy => policy.number === MAIN_POLICY_NO || policy.raw.other?.amjRiderPolicyNo === MAIN_POLICY_NO)
+  .map(policy => policy.number)
 export const initialPolicyExpansion = [MAIN_POLICY_NO]
 
 // 退保金测算：字段统一走 dataAdapter 的真实字段映射；mock 未提供的字段由 mapper 模拟兜底。

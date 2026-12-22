@@ -27,7 +27,7 @@
       <div class="policy-panel-body">
         <div class="policy-list" aria-live="polite">
           <article v-for="policy in filteredPolicies" :key="policy.number" class="policy-item">
-            <button type="button" class="policy-check" :aria-label="(isSelected(policy.number)?'取消选择保单 ':'选择保单 ')+visibleNumber(policy.number)" :aria-pressed="String(isSelected(policy.number))" @click="toggleSelected(policy.number)"><img :src="isSelected(policy.number)?icons.selected:icons.unselected" alt=""></button>
+            <button type="button" class="policy-check" :aria-label="(isSelected(policy.number)?'取消选择保单 ':'选择保单 ')+visibleNumber(policy.number)" :aria-pressed="String(isSelected(policy.number))" @click="toggleSelected(policy)"><img :src="isSelected(policy.number)?icons.selected:icons.unselected" alt=""></button>
             <div class="policy-content">
               <PolicyHeader :policy="policy" :privacy-masked="numberPrivacyMasked" :keyword="filters.number" :expanded="isExpanded(policy.number)" @toggle="toggleExpanded(policy)" @responsibility="$emit('responsibility',$event)" @feedback="$emit('feedback',$event)" />
               <PolicyFields :fields="policy.baseFields" :privacy-masked="privacyMasked" @field-action="openField(policy,'main',$event)" />
@@ -99,7 +99,25 @@ const clearSearch = () => { filters.value.number = ''; focusSearch() }
 const isSelected = number => props.selectedIds.includes(number)
 const isExpanded = number => expandedIds.value.includes(number)
 const isAddonExpanded = number => addonExpandedIds.value.includes(number)
-const toggleSelected = number => emit('selection-change', isSelected(number) ? props.selectedIds.filter(id => id !== number) : [...props.selectedIds, number])
+const toggleSelected = policy => {
+  const next = new Set(props.selectedIds)
+  const checked = !next.has(policy.number)
+  const sync = number => {
+    if (checked) next.add(number)
+    else next.delete(number)
+  }
+  sync(policy.number)
+  // 爱满家：同步所有将当前保单列为从单的保单，包括被筛选隐藏的保单。
+  const number = String(policy.number ?? '').trim()
+  if (number) {
+    for (const item of props.policies) {
+      if (String(item.raw?.other?.amjRiderPolicyNo ?? '').trim() === number) {
+        sync(item.number)
+      }
+    }
+  }
+  emit('selection-change', [...next])
+}
 const toggleExpanded = policy => { expandedIds.value = isExpanded(policy.number) ? expandedIds.value.filter(id => id !== policy.number) : [...expandedIds.value, policy.number] }
 const toggleAddon = number => { addonExpandedIds.value = isAddonExpanded(number) ? addonExpandedIds.value.filter(id => id !== number) : [...addonExpandedIds.value, number] }
 const applyDemoSearch = () => { filters.value.number = '714291' }
