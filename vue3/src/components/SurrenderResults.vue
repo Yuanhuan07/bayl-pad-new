@@ -44,7 +44,7 @@
         </button>
       </header>
       <div v-show="ineligibleExpanded" class="result-panel-body">
-        <template v-if="ineligibleList.length"><article v-for="policy in ineligibleList" :key="entryKey(policy)" class="result-policy"><PolicyHeader :policy="ineligibleHeader(policy)" :privacy-masked="false" :show-duration="type==='loan'" :show-product-tag="type==='loan'" :show-status="false" :show-responsibility="false" :expandable="false" @feedback="$emit('feedback',$event)" /><PolicyFields :fields="ineligibleFields(policy)" :privacy-masked="ineligiblePrivacyMasked" /></article></template>
+        <template v-if="ineligibleList.length"><article v-for="policy in ineligibleList" :key="entryKey(policy)" class="result-policy"><PolicyHeader :policy="ineligibleHeader(policy)" :privacy-masked="false" :show-duration="false" :show-product-tag="type==='loan'" :show-status="false" :show-responsibility="false" :expandable="false" @feedback="$emit('feedback',$event)" /><PolicyFields :fields="ineligibleFields(policy)" :privacy-masked="ineligiblePrivacyMasked" /></article></template>
         <p v-else class="ineligible-empty">暂无不符合条件保单信息</p>
       </div>
     </section>
