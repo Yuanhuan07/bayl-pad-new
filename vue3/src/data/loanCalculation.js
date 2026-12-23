@@ -63,12 +63,14 @@ export function getLoanFields (sample) {
     field('测算类型', data.calculation), field('最高可贷', data.maximum, true), field('测算期限', data.term), field('测算利率', data.rate),
     field('预估利息', data.estimatedInterest, true)
   ]
-  // 用户数据提供了本息/本金/利息等字段，有值时即展示完整明细，不再限定“续贷”类型。
-  if (!Object.prototype.hasOwnProperty.call(data, 'balance')) return fields
+  // 贷款未还明细逐项判断，仅展示有非零数值的金额和利率。
   return fields.concat([
     field('贷款本息', data.balance, true), field('贷款利率', data.loanRate), field('贷款本金', data.principal, true),
     field('贷款利息', data.interest, true), field('逾期利息', data.overdueInterest, true), field('逾期利率', data.overdueRate)
-  ])
+  ].filter(({ value }) => {
+    const number = Number(String(value ?? '').trim().replace(/[,，]/g, '').replace(/[%％]$/, ''))
+    return Number.isFinite(number) && number !== 0
+  }))
 }
 
 // 汇总口径（截图确认）：贷款本金累计=列表贷款本金合计；贷款利息累计=列表贷款利息合计；
