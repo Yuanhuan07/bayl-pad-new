@@ -29,7 +29,7 @@ const money = value => {
   return number.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 // 利率统一口径：后端返回数值原样拼 %，不做 ×100、不做 toFixed；空值显示 --；已带 % 不重复拼。
-const percent = value => {
+export const percent = value => {
   const str = String(value ?? '').trim()
   if (!str || str === '--') return '--'
   return str.endsWith('%') ? str : `${str}%`
@@ -487,7 +487,7 @@ function buildOverviewRecord(units = []) {
 
 // 贷款记录：与其他字段一样，直接依据保单明细派生（主险 + 附加险逐单展开）。
 // 每条保单明细的 loan 模块带 recordDate/recordType(1贷款,2续贷,3还款)/recordAmount/
-// recordRate/recordChannel/recordPolicyNo；无贷款记录字段的单元自动过滤。
+// recordRate/recordChannel；保单号取 base.policyNo，无记录金额时过滤。
 const LOAN_RECORD_TYPE = { '1': '贷款', '2': '续贷', '3': '还款', 1: '贷款', 2: '续贷', 3: '还款' }
 function loanAmount(value) {
   if (value === '' || value == null) return text(value)
@@ -499,7 +499,7 @@ function loanRate(value) {
 export function buildLoanRecords(policies = []) {
   return policies
     .flatMap(unit => [unit])
-    .filter(unit => ['recordDate', 'recordType', 'recordAmount', 'recordRate', 'recordChannel'].some(field => moduleField(unit, 'loan', field) !== ''))
+    .filter(unit => Number(String(unit?.loan?.recordAmount ?? '').replace(/[,，]/g, '')))
     .map(unit => {
       const rawType = moduleField(unit, 'loan', 'recordType')
       return {
@@ -508,7 +508,7 @@ export function buildLoanRecords(policies = []) {
         amount: loanAmount(moduleField(unit, 'loan', 'recordAmount')),
         rate: loanRate(moduleField(unit, 'loan', 'recordRate')),
         channel: text(moduleField(unit, 'loan', 'recordChannel')),
-        policy: text(moduleField(unit, 'loan', 'recordPolicyNo') || moduleField(unit, 'base', 'policyNo'))
+        policy: unit.base?.policyNo
       }
     })
 }

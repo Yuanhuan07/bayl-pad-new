@@ -347,8 +347,8 @@ mockPolicyBases.forEach(policy => { reinstatementSamples[policy.base.policyNo] =
 // ===== 贷款记录列表：与其他字段一样，直接依据保单明细派生（主险 + 附加险逐单展开） =====
 // 保单明细每条（主险及其 additionalInsuranceList 里的附险）的 loan 模块带：
 //   recordDate 日期 / recordType 类型(1贷款,2续贷,3还款) / recordAmount 金额(元) /
-//   recordRate 贷款利率 / recordChannel 渠道 / recordPolicyNo 保单号。
-// 展开规则：一条主险 + 两条附加险 = 三条记录；没有贷款记录字段的单元自动过滤。
+//   recordRate 贷款利率 / recordChannel 渠道 / 保单号取 base.policyNo。
+// 展开规则：一条主险 + 两条附加险 = 三条记录；没有记录金额的单元自动过滤。
 // 真实接入时保单明细换成真实数据，贷款记录随之变化（见 utils/dataAdapter.js 的同名派生）。
 const LOAN_RECORD_TYPE = { '1': '贷款', '2': '续贷', '3': '还款', 1: '贷款', 2: '续贷', 3: '还款' }
 const loanCell = (unit, field) => moduleField(unit, 'loan', field)
@@ -368,13 +368,13 @@ function toLoanRecord (unit) {
     amount: asMoney(loanCell(unit, 'recordAmount')),
     rate: asRate(loanCell(unit, 'recordRate')),
     channel: text(loanCell(unit, 'recordChannel')),
-    policy: text(loanCell(unit, 'recordPolicyNo') || moduleField(unit, 'base', 'policyNo'))
+    policy: unit.base?.policyNo
   }
 }
 export function buildLoanRecords (policies) {
   return (policies || [])
     .flatMap(policy => [policy, ...(policy && policy.additionalInsuranceList ? policy.additionalInsuranceList : [])])
-    .filter(unit => ['recordDate', 'recordType', 'recordAmount', 'recordRate', 'recordChannel'].some(field => loanCell(unit, field) !== ''))
+    .filter(unit => Number(String(unit?.loan?.recordAmount ?? '').replace(/[,，]/g, '')))
     .map(toLoanRecord)
 }
 // 与其他字段一致：贷款记录从全部保单明细派生（主险 + 各附加险），与保单明细 12 张对得上。

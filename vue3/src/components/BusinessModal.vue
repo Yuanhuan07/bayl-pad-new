@@ -209,6 +209,7 @@ onBeforeUnmount(() => {
 .retention-upgrade .retention-loan-scroll td:last-child{font-size:15px}
 .retention-upgrade .retention-record-table{table-layout:fixed}
 .retention-upgrade .retention-modal-table-scroll{max-height:260px;overflow:auto;overscroll-behavior:contain;border-radius:8px;scrollbar-width:thin;scrollbar-color:#d0d2db transparent}
+.retention-upgrade .modal-loan .retention-loan-scroll>.retention-modal-table-scroll{max-height:none;min-height:100%;overflow:visible;background:#f6f7fb}
 .retention-upgrade .retention-modal-table-scroll::-webkit-scrollbar{width:6px;height:6px}.retention-upgrade .retention-modal-table-scroll::-webkit-scrollbar-thumb{background:#d0d2db;border-radius:3px}
 .retention-upgrade .retention-modal-table-scroll th{position:sticky;top:0;background:#f6f7fb;z-index:2}
 .retention-upgrade .modal-payout-sheet .retention-loan-body{margin-top:0;background:#f2f3f5}
