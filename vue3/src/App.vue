@@ -399,6 +399,10 @@ function openPayoutDetail(fieldId, identity = {}) {
   // 未来可领取详情：透传保单明细（主险 + 附险），弹窗按 income.futureSumPaidAmt 累计 + income.futureList 取数。
   // 真实项目 policies 可能是 ref，JS 里用 .value || 自身兼容；每条取 raw 原始保单单元。
   if (fieldId === 'payout.future') {
+    if (amountNumber(data.value.future) === 0) {
+      closeFieldTip()
+      return toast('暂无未来可领取金额')
+    }
     context.futurePolicies = (policies.value || policies || []).map(p => p && (p.raw || p)).filter(Boolean)
   }
   openModal(entry.kind, context)
