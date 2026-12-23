@@ -9,59 +9,23 @@
 // beginDate 贷款起期 / endDate 贷款终期 / externalRate 逾期利率 / externalRateAmount 逾期利息
 import { rawPolicy, MAIN_POLICY_NO, mockPolicyBases } from './mockData'
 import { unitEligible } from '../utils/calcSplit'
+import { formatLoanAmount as money, buildLoanSample, loanField } from '../utils/dataAdapter'
 
 // 字段值原样透传：后端给什么显示什么，空值不填 '--'（需求没要求兜底）。
 const field = (label, value, amount = false) => ({ label, value, amount })
-const money = value => Number(value == null || value === '' ? 0 : value).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-// 利率统一口径：后端数值原样拼 %，不 ×100；空值 --；已带 % 不重复拼。
-const percent = value => {
-  if (value == null || value === '') return '--'
-  const str = String(value)
-  return str.trim().endsWith('%') ? str : `${str}%`
-}
-const text = value => (value == null || value === '' ? '--' : String(value))
 
-// 模块级取值：真实接口各模块与 base 同级；兼容旧嵌套 mock（base 内）与一层平铺。
-function moduleField (policy, module, field, fallback = '') {
-  const p = policy || {}
-  const b = p.base || {}
-  const sources = module === 'base' ? [b, p] : [p[module], b[module], b, p]
-  for (const source of sources) {
-    if (source && source[field] !== undefined && source[field] !== null && source[field] !== '') return source[field]
-  }
-  return fallback
-}
-
-// 单元级贷款样例：主险、每张附加险各自用自己的 loan 字段生成，避免附险卡片误取主险值。
-// 字段口径按后端确认：loanType 测算类型 / csMaxLoanAmt 最高可贷 / 测算期限固定 6 个月 /
-// csNewRate 测算利率 / csInterest 预估利息 / loanAmountAndRate 贷款本息 /
-// loanAmount 贷款本金 / loanAllRate 贷款利息 /
-// externalRateAmount 逾期利息 / externalRate 逾期利率（用户截图确认的真实字段）。
+// 预览与真实数据共用字段格式，保留预览原有的可贷判断。
 function loanUnitSample (unit) {
-  const get = (module, field) => moduleField(unit, module, field)
   return {
-    status: get('loan', 'canLoan') === true ? 'eligible' : 'ineligible',
-    calculation: get('loan', 'loanType') || '贷款', // 测算类型：贷款/续贷
-    maximum: money(get('loan', 'csMaxLoanAmt')), // 最高可贷款金额
-    term: '6个月', // 测算期限：固定展示 6 个月（不取字段）
-    rate: percent(get('loan', 'csNewRate')), // 测算利率
-    estimatedInterest: money(get('loan', 'csInterest')), // 预估利息
-    balance: money(get('loan', 'loanAmountAndRate')), // 贷款本息
-    loanRate: percent(get('loan', 'csNewRate')), // 贷款利率（截图同取 csNewRate）
-    principal: money(get('loan', 'loanAmount')), // 贷款本金
-    interest: money(get('loan', 'loanAllRate')), // 贷款利息
-    overdueInterest: money(get('loan', 'externalRateAmount')), // 逾期利息 <- loan.externalRateAmount
-    overdueRate: percent(get('loan', 'externalRate')) // 逾期利率 <- loan.externalRate
+    ...buildLoanSample(unit),
+    status: loanField(unit, 'canLoan') === true ? 'eligible' : 'ineligible'
   }
 }
 function loanSample (policy) {
-  const get = (module, field) => moduleField(policy, module, field)
   const addonSamples = (policy.additionalInsuranceList || []).map(loanUnitSample)
   return {
     ...loanUnitSample(policy),
-    status: get('loan', 'canLoan') === true ? 'eligible' : 'ineligible', // 是否支持贷款测算
     source: 'user-mock-保单明细全数据',
-    reason: get('loan', 'noLondesc'), // 贷款测算不符合原因
     addon: addonSamples[0], // 兼容原有单附加险展示（现取第一张附险自身数据）
     addons: addonSamples // 全部附加险各自样例
   }
@@ -75,9 +39,9 @@ mockPolicyBases.forEach(base => { loanSamples[base.base.policyNo] = loanSample(b
 
 // 兼容原有预览场景的汇总字段，值同样来自用户数据。
 export const loanDesignSummary = {
-  balance: money(moduleField(rawPolicy, 'loan', 'loanAmountAndRate')),
-  principal: money(moduleField(rawPolicy, 'loan', 'loanAmount')),
-  interest: money(moduleField(rawPolicy, 'loan', 'loanAllRate')),
+  balance: money(loanField(rawPolicy, 'loanAmountAndRate')),
+  principal: money(loanField(rawPolicy, 'loanAmount')),
+  interest: money(loanField(rawPolicy, 'loanAllRate')),
   other: '0.00'
 }
 
@@ -100,7 +64,7 @@ export function getLoanFields (sample) {
     field('预估利息', data.estimatedInterest, true)
   ]
   // 用户数据提供了本息/本金/利息等字段，有值时即展示完整明细，不再限定“续贷”类型。
-  if (data.balance == null) return fields
+  if (!Object.prototype.hasOwnProperty.call(data, 'balance')) return fields
   return fields.concat([
     field('贷款本息', data.balance, true), field('贷款利率', data.loanRate), field('贷款本金', data.principal, true),
     field('贷款利息', data.interest, true), field('逾期利息', data.overdueInterest, true), field('逾期利率', data.overdueRate)

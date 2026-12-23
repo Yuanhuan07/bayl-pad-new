@@ -30,10 +30,29 @@ const money = value => {
 }
 // 利率统一口径：后端返回数值原样拼 %，不做 ×100、不做 toFixed；空值显示 --；已带 % 不重复拼。
 const percent = value => {
-  if (value == null || value === '') return '--'
-  const str = String(value)
-  return str.trim().endsWith('%') ? str : `${str}%`
+  const str = String(value ?? '').trim()
+  if (!str || str === '--') return '--'
+  return str.endsWith('%') ? str : `${str}%`
 }
+
+// 贷款测算只格式化有效数字，空值与服务端占位文本原样保留。
+export function formatLoanAmount(value) {
+  const normalized = String(value ?? '').replace(/[,，]/g, '').trim()
+  if (!normalized || !Number.isFinite(Number(normalized))) return value
+  return money(normalized)
+}
+
+function formatLoanRate(value) {
+  const str = String(value ?? '').trim()
+  return str && Number.isFinite(Number(str)) ? `${str}%` : value
+}
+
+export function loanField(unit, key) {
+  for (const source of [unit?.loan, unit?.base?.loan, unit?.base, unit]) {
+    if (source && Object.prototype.hasOwnProperty.call(source, key)) return source[key]
+  }
+}
+
 const text = value => (value == null || value === '' ? '--' : String(value))
 
 // 温馨提示接口适配：按截图结构 {requestId, items:[{policyNo, scripts:[{type,typeName,...,content}]}]}，
@@ -186,22 +205,22 @@ export function buildReinstatementSample(unit) {
 // csNewRate 测算利率 / csInterest 预估利息 / loanAmountAndRate 贷款本息 / loanAmount 贷款本金 /
 // loanAllRate 贷款利息 / externalRateAmount 逾期利息 / externalRate 逾期利率。
 // 可贷判断按真实字段 isLoan / isHkFlag（不使用遗留 canLoan）。
-function buildLoanSample (unit) {
-  const get = field => moduleField(unit, 'loan', field)
+export function buildLoanSample (unit) {
+  const get = field => loanField(unit, field)
   const eligible = String(get('isLoan')) === '1' || String(get('isHkFlag')) === '1'
   return {
     status: eligible ? 'eligible' : 'ineligible',
-    calculation: get('loanType') || '贷款',
-    maximum: money(get('csMaxLoanAmt')),
+    calculation: get('loanType'),
+    maximum: formatLoanAmount(get('csMaxLoanAmt')),
     term: '6个月',
-    rate: percent(get('csNewRate')),
-    estimatedInterest: money(get('csInterest')),
-    balance: money(get('loanAmountAndRate')),
-    loanRate: percent(get('csNewRate')),
-    principal: money(get('loanAmount')),
-    interest: money(get('loanAllRate')),
-    overdueInterest: money(get('externalRateAmount')),
-    overdueRate: percent(get('externalRate')),
+    rate: formatLoanRate(get('csNewRate')),
+    estimatedInterest: formatLoanAmount(get('csInterest')),
+    balance: formatLoanAmount(get('loanAmountAndRate')),
+    loanRate: formatLoanRate(get('csNewRate')),
+    principal: formatLoanAmount(get('loanAmount')),
+    interest: formatLoanAmount(get('loanAllRate')),
+    overdueInterest: formatLoanAmount(get('externalRateAmount')),
+    overdueRate: formatLoanRate(get('externalRate')),
     reason: get('noLondesc')
   }
 }
