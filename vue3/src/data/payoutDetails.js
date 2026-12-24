@@ -36,19 +36,21 @@ function buildTraditionalDetail (policies) {
   ]
   const records = []
   let total = 0
-  for (const unit of policies.flatMap(policyUnits)) {
+  const units = Array.isArray(policies) ? policies.flatMap(policyUnits) : []
+  for (const unit of units) {
     const item = unit?.receive?.traditional
-    if (!item) continue
+    if (!item || typeof item !== 'object') continue
     const amount = Number(String(item.totalAmount ?? '').replace(/[,，]/g, ''))
     if (Number.isFinite(amount)) total += amount
-    if (!Array.isArray(item.detailInfos) || !item.detailInfos.length) continue
+    const rows = Array.isArray(item.detailInfos) ? item.detailInfos.filter(row => row && typeof row === 'object') : []
+    if (!rows.length) continue
     const id = 'traditional-' + records.length
     records.push({
       id, product: item.insuranceName, number: item.policyNo, insured: item.insuredName,
       expanded: true,
       table: {
         columns,
-        rows: item.detailInfos.map((row, index) => ({
+        rows: rows.map((row, index) => ({
           ...row, id: id + '-row-' + index
         }))
       }

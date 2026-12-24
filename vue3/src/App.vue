@@ -397,6 +397,10 @@ function openPayoutDetail(fieldId, identity = {}) {
   if (!entry) return
   const context = { ...identity, memberId: String(activeId.value), triggerId: fieldId, dataId: entry.dataId }
   if (fieldId === 'payout.available.traditional') {
+    if (amountNumber(payouts.value.find(item => item.helpField === fieldId)?.value) === 0) {
+      closeFieldTip()
+      return toast('暂无传统给付金金额')
+    }
     context.traditionalPolicies = policies.value || policies || []
   }
   // 未来可领取详情：透传保单明细（主险 + 附险），弹窗按 income.futureSumPaidAmt 累计 + income.futureList 取数。
