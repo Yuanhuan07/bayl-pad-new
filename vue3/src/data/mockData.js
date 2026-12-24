@@ -254,6 +254,25 @@ function buildMockBase (seed) {
 // 模拟保单原始数据（贷款样例等模块复用；真实接入时不用）
 export const mockPolicyBases = mockPolicySeeds.map(buildMockBase)
 
+// 传统给付金详情预览：主险和附加险各一组，避免其他复制的保单重复带入。
+rawPolicy.receive = {
+  traditional: {
+    totalAmount: '5,000.00', insuranceName: '终身寿险（分红型）', policyNo: MAIN_POLICY_NO, insuredName: '张三',
+    detailInfos: [
+      { benefitType: '生存金', payableDate: '2026/02/12', dispatchAmt: '2,000.00', receiveFrequency: '年领', benefitPeriodNo: '第5期' },
+      { benefitType: '生存金', payableDate: '2027/02/12', dispatchAmt: '3,000.00', receiveFrequency: '年领', benefitPeriodNo: '第6期' }
+    ]
+  }
+}
+rawPolicy.additionalInsuranceList[0].receive = {
+  traditional: {
+    totalAmount: 1000, insuranceName: '附加年金保险', policyNo: ADDON_POLICY_NOS[0], insuredName: '张三',
+    detailInfos: [
+      { benefitType: '年金', payableDate: '2026/05/01', dispatchAmt: '1,000.00', receiveFrequency: '年领', benefitPeriodNo: '第2期' }
+    ]
+  }
+}
+
 // 保单明细页：主险 + 用户数据里的全部附加险（原页面只渲染一个 addon，这里扩展为 addons 数组）
 // policyMock.js 已是真实同级形态，直接取值，无需转换。
 const buildPolicyUnit = policy => {

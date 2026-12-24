@@ -25,6 +25,43 @@ function policyUnits (policy) {
   const raw = (policy && (policy.raw || policy)) || {}
   return [raw, ...(Array.isArray(raw.additionalInsuranceList) ? raw.additionalInsuranceList : [])]
 }
+// 当前可领取的传统给付金：主附险分别展示，合计只累计各自的 totalAmount。
+function buildTraditionalDetail (policies) {
+  const columns = [
+    { key: 'benefitType', label: '权益类型', width: 120 },
+    { key: 'payableDate', label: '应付日期', width: 136 },
+    { key: 'dispatchAmt', label: '派发金额(元)', width: 152 },
+    { key: 'receiveFrequency', label: '领取频率', width: 120 },
+    { key: 'benefitPeriodNo', label: '给付期数', width: 120 }
+  ]
+  const records = []
+  let total = 0
+  for (const unit of policies.flatMap(policyUnits)) {
+    const item = unit?.receive?.traditional
+    if (!item) continue
+    const amount = Number(String(item.totalAmount ?? '').replace(/[,，]/g, ''))
+    if (Number.isFinite(amount)) total += amount
+    if (!Array.isArray(item.detailInfos) || !item.detailInfos.length) continue
+    const id = 'traditional-' + records.length
+    records.push({
+      id, product: item.insuranceName, number: item.policyNo, insured: item.insuredName,
+      expanded: true,
+      table: {
+        columns,
+        rows: item.detailInfos.map((row, index) => ({
+          ...row, id: id + '-row-' + index
+        }))
+      }
+    })
+  }
+  return {
+    title: '传统给付金',
+    summary: { label: '可领取金额合计：', value: money(total) + '元' },
+    notice: records.length ? '' : '暂无传统给付金明细',
+    groups: [{ id: 'traditional', records }]
+  }
+}
+
 function buildFutureDetail (context) {
   // 数据源优先级：setFuturePolicies 注入（真实项目）> context.futurePolicies（demo App.vue 透传）> mock。
   // 注入的 futureRawList 已 flatMap 展开主险+附险，直接逐单展示，不能再展开一次 additionalInsuranceList（会重复）。
@@ -115,6 +152,7 @@ export const payoutModalTitles = Object.fromEntries(Object.entries(kinds).map(([
 const clone = value => JSON.parse(JSON.stringify(value))
 
 export function getPayoutDetail (kind, context = null) {
+  if (kind === 'payout-traditional') return buildTraditionalDetail(context?.traditionalPolicies || [])
   // 未来可领取详情：始终按保单明细取数（income.futureSumPaidAmt 累计 + income.futureList）。
   if (kind === 'payout-future') return buildFutureDetail(context)
   const sample = samples[kinds[kind]]

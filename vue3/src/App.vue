@@ -396,6 +396,9 @@ function openPayoutDetail(fieldId, identity = {}) {
   const entry = payoutDetailEntries[fieldId]
   if (!entry) return
   const context = { ...identity, memberId: String(activeId.value), triggerId: fieldId, dataId: entry.dataId }
+  if (fieldId === 'payout.available.traditional') {
+    context.traditionalPolicies = policies.value || policies || []
+  }
   // 未来可领取详情：透传保单明细（主险 + 附险），弹窗按 income.futureSumPaidAmt 累计 + income.futureList 取数。
   // 真实项目 policies 可能是 ref，JS 里用 .value || 自身兼容；每条取 raw 原始保单单元。
   if (fieldId === 'payout.future') {
