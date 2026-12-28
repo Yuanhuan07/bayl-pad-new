@@ -232,16 +232,23 @@ onBeforeUnmount(() => {
 .retention-upgrade .modal-advance-records .retention-modal-table-scroll{flex:1;min-height:0;max-height:none}
 .retention-upgrade .retention-advance-records td{height:76px}
 .retention-upgrade .retention-advance-records td:nth-child(2){white-space:normal;overflow-wrap:anywhere}
-/* 贷款、垫交记录共用设计尺寸，窄屏优先保留表格可读宽度。 */
-.retention-upgrade .modal-loan:not(.modal-payout-sheet),
-.retention-upgrade .modal-advance-records {
-  width: calc(100vw - 128px);
-  height: calc(100dvh - 64px);
+/* 所有底部业务弹窗统一三边留白，底部贴边。 */
+.retention-upgrade .retention-modal-mask.is-loan {
+  padding: 64px 64px 0;
+  > .retention-modal {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+  }
   .retention-modal-head {
     box-sizing: border-box;
     height: 70px;
     padding: 0 64px;
   }
+  th, td { box-sizing: border-box; }
+}
+.retention-upgrade .modal-loan:not(.modal-payout-sheet),
+.retention-upgrade .modal-advance-records {
   .retention-record-table {
     min-width: 672px;
     th, td {
