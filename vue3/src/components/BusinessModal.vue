@@ -209,7 +209,7 @@ onBeforeUnmount(() => {
 .retention-upgrade .retention-loan-scroll td:last-child{font-size:15px}
 .retention-upgrade .retention-record-table{table-layout:fixed}
 .retention-upgrade .retention-modal-table-scroll{max-height:260px;overflow:auto;overscroll-behavior:contain;border-radius:8px;scrollbar-width:thin;scrollbar-color:#d0d2db transparent}
-.retention-upgrade .modal-loan .retention-loan-scroll>.retention-modal-table-scroll{max-height:none;min-height:100%;overflow:visible;background:#f6f7fb}
+.retention-upgrade .modal-loan .retention-loan-scroll>.retention-modal-table-scroll{max-height:none;overflow:visible}
 .retention-upgrade .retention-modal-table-scroll::-webkit-scrollbar{width:6px;height:6px}.retention-upgrade .retention-modal-table-scroll::-webkit-scrollbar-thumb{background:#d0d2db;border-radius:3px}
 .retention-upgrade .retention-modal-table-scroll th{position:sticky;top:0;background:#f6f7fb;z-index:2}
 .retention-upgrade .modal-payout-sheet .retention-loan-body{margin-top:0;background:#f2f3f5}
@@ -232,6 +232,25 @@ onBeforeUnmount(() => {
 .retention-upgrade .modal-advance-records .retention-modal-table-scroll{flex:1;min-height:0;max-height:none}
 .retention-upgrade .retention-advance-records td{height:76px}
 .retention-upgrade .retention-advance-records td:nth-child(2){white-space:normal;overflow-wrap:anywhere}
+/* 贷款、垫交记录共用设计尺寸，窄屏优先保留表格可读宽度。 */
+.retention-upgrade .modal-loan:not(.modal-payout-sheet),
+.retention-upgrade .modal-advance-records {
+  width: calc(100vw - 128px);
+  height: calc(100dvh - 64px);
+  .retention-modal-head {
+    box-sizing: border-box;
+    height: 70px;
+    padding: 0 64px;
+  }
+  .retention-record-table {
+    min-width: 672px;
+    th, td {
+      box-sizing: border-box;
+      padding: 0 6px;
+      vertical-align: middle;
+    }
+  }
+}
 .retention-upgrade .retention-cash-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 24px;font-size:16px;line-height:22px}
 .retention-upgrade .retention-cash-meta>div{display:flex;align-items:center;min-width:0;gap:4px;white-space:nowrap}
 .retention-upgrade .retention-cash-meta span,.retention-upgrade .retention-sheet-policy span{color:#7e849f}

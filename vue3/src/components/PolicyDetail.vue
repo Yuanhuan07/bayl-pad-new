@@ -123,10 +123,10 @@ defineExpose({ resetForPreview, applyDemoSearch })
 
 <style lang="scss">
 .retention-upgrade .policy-detail-page{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:24px 24px 24px}
-.retention-upgrade .policy-detail-page.with-actions{padding-bottom:88px}
+.retention-upgrade .policy-detail-page.with-actions{margin-bottom:14px;padding-bottom:0}
 .retention-upgrade .policy-detail-page::-webkit-scrollbar{width:0}
 .retention-upgrade .policy-panel{width:100%;max-width:1150px;margin:auto;background:#fff;border-radius:16px;overflow:hidden}
-.retention-upgrade .policy-panel-head{min-height:52px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #ebedf0}
+.retention-upgrade .policy-panel-head{box-sizing:border-box;min-height:52px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #ebedf0}
 .retention-upgrade .policy-heading{display:flex;align-items:center;gap:12px;white-space:nowrap}
 .retention-upgrade .policy-heading i{width:5px;height:16px;border-radius:4px;background:linear-gradient(180deg,#025cea,#07a6fc)}
 .retention-upgrade .policy-heading h1{margin:0 -6px 0 0;font-size:18px;line-height:24px;font-weight:600}

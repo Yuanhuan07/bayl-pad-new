@@ -1896,7 +1896,7 @@ onBeforeUnmount(() => {
 
   .retention-upgrade .customer {
     height: auto;
-    min-height: 236px;
+    flex: none;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -2130,10 +2130,6 @@ onBeforeUnmount(() => {
   padding-top: var(--pad-content-gap, 12px)
 }
 
-.retention-upgrade .customer {
-  min-height: 266px
-}
-
 .retention-upgrade .family-total div {
   justify-content: space-between
 }
@@ -2223,12 +2219,22 @@ onBeforeUnmount(() => {
 }
 
 .retention-upgrade .actions.detail-actions {
+  position: static;
+  flex: none;
+  box-sizing: border-box;
+  height: auto;
+  padding-block: 14px calc(14px + env(safe-area-inset-bottom));
   display: flex;
   justify-content: center
 }
 
 .retention-upgrade .actions.detail-actions button {
   flex: none
+}
+
+.retention-upgrade .actions.detail-actions button:last-child:not(.primary ~ button) {
+  background: #025cea;
+  color: #fff;
 }
 
 .retention-upgrade .payout-details {
@@ -2474,8 +2480,8 @@ onBeforeUnmount(() => {
 }
 
 .retention-upgrade .premium-cols .retention-premium-amount>b {
-  font-size: 26px;
-  line-height: 32px;
+  font-size: 20px;
+  line-height: 24px;
   font-weight: 700;
   color: #17204d;
 }
