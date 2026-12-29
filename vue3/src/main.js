@@ -17,4 +17,13 @@ const router = createRouter({
   routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div></div>' } }]
 })
 
-createApp(App).use(router).mount('#app')
+const app = createApp(App).use(router)
+// 仅本地显式使用 --mode demo 时注入账户样例，普通构建不打包该模块。
+if (import.meta.env.MODE === 'demo') {
+  import('./mock/earnings').then(({ previewAccounts }) => {
+    app.provide('previewAccounts', previewAccounts)
+    app.mount('#app')
+  })
+} else {
+  app.mount('#app')
+}

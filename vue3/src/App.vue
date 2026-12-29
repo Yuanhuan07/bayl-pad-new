@@ -125,7 +125,36 @@
           </div>
         </section>
 
-        <section class="business card payout" v-if="showPayout" :class="{ open: payoutOpen || receivedOpen }">
+        <section class="business card earnings">
+          <header class="business-title">
+            <h2><span>我的收益</span><small>（元）</small></h2>
+            <small v-if="previewAccounts" class="earnings-preview">模拟数据</small>
+          </header>
+          <div class="earnings-grid">
+            <div v-for="item in earnings" :key="item.helpField" class="earnings-item">
+              <span>{{ item.name }}
+                <FieldTip :field="item.helpField" :binding="overviewTipBinding(item.helpField, item.value)"
+                  :icon="icons.help" :size="16" />
+              </span>
+              <div class="payout-amount-detail">
+                <b>{{ item.value }}</b>
+                <button type="button" class="payout-detail-link" :aria-label="item.name + '详情'"
+                  @click="openPayoutDetail(item.helpField)">详情 <img :src="icons.right" alt=""></button>
+              </div>
+            </div>
+          </div>
+          <div class="earnings-item earnings-future">
+            <span>未来可领取</span>
+            <div class="payout-amount-detail">
+              <b>{{ data.future }}</b>
+              <button type="button" class="payout-detail-link" aria-label="未来可领取详情"
+                @click="openPayoutDetail('payout.future')">详情 <img :src="icons.right" alt=""></button>
+            </div>
+            <p>目前仅部分产品支持测算，测算结果不作为实际领取依据</p>
+          </div>
+        </section>
+
+        <section class="business card payout" v-if="showLegacyPayout && showPayout" :class="{ open: payoutOpen || receivedOpen }">
           <header class="business-title">
             <h2><span>给付金</span><small>（元）</small></h2>
           </header>
@@ -191,7 +220,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { ref, reactive, computed, watch, nextTick, onMounted, onBeforeUnmount, inject } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { asset } from './asset'
 import PolicyDetail from './components/PolicyDetail.vue'
@@ -205,6 +234,7 @@ import { policies, calculationTypes, initialPolicySelection, warmNoticeResponse 
 import { previewCalculationActions, previewSurrenderVariants, createCalculationPreview, createDetailPreview, createReasonPreview } from './data/previewScenarios'
 import { closeFieldTip } from './services/fieldTips'
 import { payoutDetailEntries } from './data/payoutDetails'
+import { accountLoaders } from './services/earnings'
 import { getPolicyModalData, setAdvancePaymentDetails } from './data/policyModals'
 import { customerInfo, familyPeople, overviewRecords } from './data/mockData'
 import { buildReceiveInfo, buildWarmNoticeItems } from './utils/dataAdapter'
@@ -253,8 +283,22 @@ const noticePolicyId = ref('')
 const pendingReasonPolicyIds = ref([])
 const lastReasonSubmission = ref(null)
 const activeFooterAction = ref('')
-// 给付金概览真实数据（/queryReceiveInfo），未取到时保持 mock 预览
+// 四个账户共用给付金概览，只有本地 demo 入口注入模拟数据。
 const receiveInfo = ref(null)
+const showLegacyPayout = false
+const previewAccounts = inject('previewAccounts', null)
+const accountLabels = {
+  universal: '万能账户余额', survival: '生存金账户余额',
+  investment: '投连账户价值', dividend: '红利账户余额'
+}
+const earnings = computed(() => {
+  const items = receiveInfo.value?.payouts
+  return Object.entries(accountLabels).map(([key, name]) => {
+    const helpField = 'payout.available.' + key
+    const value = items?.find(item => item.helpField === helpField)?.value
+    return { name, helpField, value: value ?? '--' }
+  })
+})
 
 // 非响应式常量（原 data 中不变的部分）
 const shortcuts = [{ name: '去贷款', icon: asset('去贷款.svg') }, { name: '去给付', icon: asset('去给付.svg') }, { name: '去复效', icon: asset('去复效.svg') }, { name: '去退保', icon: asset('去退保.svg') }]
@@ -302,12 +346,16 @@ const metrics = computed(() => [
 // 未来可领取不走此接口，由保单明细 income.futureSumPaidAmt 累计（records 里已算好，避免被接口 0 覆盖）。
 // TODO: 真实项目把这里的 fetch 换成自己的请求库；接口 /queryReceiveInfo 返回 { code, msg, data }。
 async function loadReceiveInfo () {
+  if (previewAccounts) {
+    receiveInfo.value = buildReceiveInfo(previewAccounts)
+    return
+  }
   try {
     const response = await fetch('/queryReceiveInfo', { method: 'POST', headers: { 'Content-Type': 'application/json' } })
     const res = await response.json()
     if (res && res.code === 200) receiveInfo.value = buildReceiveInfo(res)
   } catch (error) {
-    // demo 无后端时静默失败，保留 mock 数据预览
+    receiveInfo.value = null
   }
 }
 function togglePayoutPanel(type) {
@@ -392,10 +440,27 @@ function openAdvanceRecords () {
   openModal('advance-records')
 }
 function openModal(kind, context = null) { closeFieldTip(); modalInitialState.value = null; modalContext.value = context; modalSession.value++; modalKind.value = kind }
-function openPayoutDetail(fieldId, identity = {}) {
+async function openPayoutDetail(fieldId, identity = {}) {
   const entry = payoutDetailEntries[fieldId]
   if (!entry) return
   const context = { ...identity, memberId: String(activeId.value), triggerId: fieldId, dataId: entry.dataId }
+  const load = accountLoaders[entry.dataId]
+  if (load) {
+    const pending = emptyText => ({ pending: true, emptyText, groups: [] })
+    openModal(entry.kind, { ...context, detail: pending('加载中…') })
+    const session = modalSession.value
+    let detail
+    try {
+      const result = previewAccounts ? await previewAccounts.load(context) : await load(context)
+      detail = result?.groups?.length ? result : pending('暂无账户明细')
+    } catch (error) {
+      detail = pending(error.code === 'NOT_CONNECTED' ? '账户详情接口尚未接入' : '明细加载失败，请稍后重试')
+    }
+    if (session === modalSession.value && modalKind.value === entry.kind) {
+      modalContext.value = { ...context, detail }
+    }
+    return
+  }
   if (fieldId === 'payout.available.traditional') {
     if (amountNumber(payouts.value.find(item => item.helpField === fieldId)?.value) === 0) {
       closeFieldTip()
@@ -1300,6 +1365,40 @@ onBeforeUnmount(() => {
 
 .retention-upgrade .link-number {
   color: #0068f4;
+}
+
+.retention-upgrade .earnings {
+  border: 0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  .earnings-preview { color: #995300; font-size: 13px; }
+  .earnings-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 16px;
+    margin-top: 12px;
+  }
+  .earnings-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: #7e849f;
+    font-size: 16px;
+    line-height: 22px;
+    > span { display: flex; align-items: center; gap: 6px; }
+    b { color: #17204d; font: 700 20px/24px "DIN Alternate Local", sans-serif; }
+    button { font-size: 14px; line-height: 20px; }
+    .payout-amount-detail { flex-wrap: wrap; max-width: 100%; }
+  }
+  .earnings-future {
+    margin-top: 12px;
+    border-top: 1px solid #ebedf0;
+    padding-top: 12px;
+    p { margin: 0; font-size: 15px; line-height: 21px; }
+  }
+  @media (max-width: 900px) {
+    .earnings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
 }
 
 .retention-upgrade .payout-summary {

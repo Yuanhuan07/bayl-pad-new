@@ -1,11 +1,4 @@
-/*
- * payoutDetails.js —— 给付金详情数据访问层
- * 职责：把触发字段id映射到弹窗类型（payoutDetailEntries），按类型给出标题（payoutModalTitles），
- *       并按上下文（成员/账户/保单/受益人）从 payoutDetails.mock.json 取对应明细；对象不匹配时返回空态。
- * 数据来源：payoutDetails.mock.json（各给付类型的表格与日期数据，含模拟值）。
- * 被引用：App.vue（openPayoutDetail 映射入口）、BusinessModal.vue（标题）、PayoutDetails.vue（取明细）。
- */
-import samples from './payoutDetails.mock.json'
+// 给付金详情：保单明细在本地组装，账户明细由点击入口加载并通过 context 传入。
 import { rawPolicy, mockPolicyBases } from './mockData'
 
 const money = n => Number(n || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -149,28 +142,16 @@ export const payoutDetailEntries = {
   'payout.available.investment': { kind:'payout-investment', dataId:'investment' },
   'payout.survival.beneficiary': { kind:'payout-beneficiary', dataId:'beneficiary' }
 }
-const kinds = Object.fromEntries(Object.values(payoutDetailEntries).map(entry=>[entry.kind,entry.dataId]))
-export const payoutModalTitles = Object.fromEntries(Object.entries(kinds).map(([kind,id])=>[kind,samples[id].title]))
-const clone = value => JSON.parse(JSON.stringify(value))
+export const payoutModalTitles = {
+  'payout-received': '已领取给付金', 'payout-traditional': '传统给付金',
+  'payout-future': '未来可领取', 'payout-universal': '万能账户余额',
+  'payout-survival': '生存金账户余额', 'payout-beneficiary': '生存金受益人账户余额',
+  'payout-investment': '投连账户价值', 'payout-dividend': '红利账户余额'
+}
 
 export function getPayoutDetail (kind, context = null) {
   if (kind === 'payout-traditional') return buildTraditionalDetail(context?.traditionalPolicies || [])
   // 未来可领取详情：始终按保单明细取数（income.futureSumPaidAmt 累计 + income.futureList）。
   if (kind === 'payout-future') return buildFutureDetail(context)
-  const sample = samples[kinds[kind]]
-  if (!sample) return null
-  const identity = context || {}
-  const pending = () => ({ title:sample.title, groups:[], pending:true, objectLabel:identity.beneficiaryName || '', emptyText:'暂无该业务对象的明细数据' })
-  // 只提供了默认成员的独立设计样例；其他对象不回退到这一份记录。
-  if (identity.memberId != null && String(identity.memberId) !== '1') return pending()
-  if (kind === 'payout-beneficiary' && identity.beneficiaryId != null && identity.beneficiaryId !== sample.beneficiaryId) return pending()
-  const detail = clone(sample)
-  if (identity.accountId || identity.policyId) {
-    const records = detail.groups.flatMap(group=>group.records)
-    const match = records.filter(record=>identity.accountId ? record.id===identity.accountId : record.number===identity.policyId)
-    if (!match.length) return pending()
-    // 保留设计中的全量列表和合计，定位对象仅控制初始展开，不重算汇总。
-    records.forEach(record=>{ record.expanded=match.some(item=>item.id===record.id) })
-  }
-  return detail
+  return context?.detail || { pending: true, emptyText: '暂无账户明细', groups: [] }
 }
