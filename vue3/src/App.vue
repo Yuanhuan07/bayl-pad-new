@@ -12,6 +12,13 @@
 -->
 <template>
   <div ref="rootRef" class="app-shell retention-upgrade" :class="{ 'app-embedded': embedded }">
+    <VanOverlay :show="overviewLoading" :z-index="3000" :duration="0" teleport="body"
+      :custom-style="{ backgroundColor: 'rgba(0, 0, 0, 0.2)' }">
+      <div role="status" style="height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center">
+        <VanLoading class="overview-spinner" type="spinner" size="48px" color="#18224b" />
+        <span style="margin-top: 30px; color: #18224b; font-size: 20px; line-height: 24px; font-weight: 600">加载中</span>
+      </div>
+    </VanOverlay>
     <PublicHeader :current-tab="currentTab" :result-type="resultType" :tabs="resultTabs" @navigate="navigateFromHeader"
       @action="businessAction" @select-result="switchResult" @close-result="closeResult" />
 
@@ -222,6 +229,7 @@
 <script setup>
 import { ref, reactive, computed, watch, nextTick, onMounted, onBeforeUnmount, inject } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
+import { Overlay as VanOverlay, Loading as VanLoading } from 'vant'
 import { asset } from './asset'
 import PolicyDetail from './components/PolicyDetail.vue'
 import FieldTip from './components/FieldTip.vue'
@@ -285,6 +293,7 @@ const lastReasonSubmission = ref(null)
 const activeFooterAction = ref('')
 // 四个账户共用给付金概览，只有本地 demo 入口注入模拟数据。
 const receiveInfo = ref(null)
+const overviewLoading = ref(false)
 const showLegacyPayout = false
 const previewAccounts = inject('previewAccounts', null)
 const accountLabels = {
@@ -342,6 +351,21 @@ const metrics = computed(() => [
 ])
 
 // methods（原 methods，全部去掉 this）
+// const [customerRes, policyRes, familyRes, receiveRes] = await withOverviewLoading(
+//   queryCustomer, queryPolicy, queryFamily, queryReceiveInfo
+// )
+async function withOverviewLoading (...requests) {
+  overviewLoading.value = true
+  try {
+    const results = await Promise.allSettled(requests.map(request => Promise.resolve().then(() => request())))
+    const failed = results.find(result => result.status === 'rejected')
+    if (failed) throw failed.reason
+    return results.map(result => result.value)
+  } finally {
+    overviewLoading.value = false
+  }
+}
+
 // 初始化获取给付金概览：只取当前已领取 receivedAmt / 当前可领取 receivableAmt 两组及各自 5 项明细。
 // 未来可领取不走此接口，由保单明细 income.futureSumPaidAmt 累计（records 里已算好，避免被接口 0 覆盖）。
 // TODO: 真实项目把这里的 fetch 换成自己的请求库；接口 /queryReceiveInfo 返回 { code, msg, data }。
@@ -662,7 +686,7 @@ onMounted(() => {
   window.addEventListener('message', previewMessageHandler)
   window.addEventListener('resize', updatePayoutPointer)
   nextTick(updatePayoutPointer)
-  loadReceiveInfo()
+  withOverviewLoading(loadReceiveInfo)
   notifyPreviewReady()
 })
 onBeforeUnmount(() => {
@@ -673,6 +697,11 @@ onBeforeUnmount(() => {
 })
 </script>
 <style lang="scss">
+.overview-spinner .van-loading__line::before {
+  width: 4px;
+  border-radius: 2px;
+}
+
 /* 样式已内联到本页面（原 styles.css + retention-upgrade.css 合并），不再公共抽取。
    保持全局作用域与非 scoped：大量选择器按类名跨组件匹配（如 .retention-upgrade .xxx），
    Scss 完全兼容原生 CSS 语法，如需嵌套/变量可在此基础上渐进改写。 */
