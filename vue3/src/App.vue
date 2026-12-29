@@ -24,17 +24,17 @@
           </header>
           <div class="customer-row"><img class="customer-avatar" :src="customerAvatar" alt="客户头像">
             <div class="customer-info">
-              <div class="customer-name"><b>{{ displayName(customerInfo.name) }}</b><button
-                  v-if="customerInfo.isMeComplaintFlag == '1'" class="complaint-button" aria-label="查看投诉记录"
+              <div class="customer-name"><b>{{ displayName(overviewText(customerInfo?.name)) }}</b><button
+                  v-if="customerInfo?.isMeComplaintFlag == '1'" class="complaint-button" aria-label="查看投诉记录"
                   @click="onComplaintClick"><img :src="icons.complaint" alt=""></button></div><span>{{
-                    customerInfo.gender }} · {{ customerInfo.age }}岁</span>
+                    overviewText(customerInfo?.gender) }} · {{ overviewText(customerInfo?.age, '岁') }}</span>
             </div>
           </div>
-          <div class="tags"><em>{{ customerInfo.custLevel }}</em><em>{{ customerInfo.role.trim() }}</em></div>
+          <div class="tags"><em>{{ overviewText(customerInfo?.custLevel) }}</em><em>{{ overviewText(customerInfo?.role) }}</em></div>
           <div class="family-total">
-            <div><span>有效保单</span><b>{{ customerInfo.activePolicies }} 张</b></div>
-            <div><span>失效保单</span><b>{{ customerInfo.lapsedPolicies }} 张</b></div>
-            <div><span>曾复效保单</span><b>{{ customerInfo.reinstatedPolicies }} 张</b></div>
+            <div><span>有效保单</span><b>{{ overviewText(customerInfo?.activePolicies, ' 张') }}</b></div>
+            <div><span>失效保单</span><b>{{ overviewText(customerInfo?.lapsedPolicies, ' 张') }}</b></div>
+            <div><span>曾复效保单</span><b>{{ overviewText(customerInfo?.reinstatedPolicies, ' 张') }}</b></div>
           </div>
         </section>
 
@@ -68,7 +68,7 @@
               :aria-label="metricVisibility[item.key] ? '隐藏' + item.label : '显示' + item.label"
               :aria-pressed="String(metricVisibility[item.key])" @click.stop="toggleMetricVisibility(item.key)"><img
                 :src="metricVisibility[item.key] ? icons.visible : icons.invisible" alt=""></button>
-            <strong>{{ item.private && !metricVisibility[item.key] ? '****' : item.value }}</strong><img :src="item.icon"
+            <strong>{{ item.private && !metricVisibility[item.key] ? '****' : overviewText(item.value) }}</strong><img :src="item.icon"
               :alt="item.label">
           </article>
         </div>
@@ -80,14 +80,14 @@
           <div class="premium-cols">
             <div class="long-term">
               <h3>长险 <span class="premium-sub">已交保费合计</span></h3>
-              <div class="retention-premium-amount"><b>{{ data.paid }}</b></div>
+              <div class="retention-premium-amount"><b>{{ overviewText(data.paid) }}</b></div>
               <p class="premium-note">含万能账户转入保费，不含投资连结型保费</p>
             </div>
             <div class="short-term">
               <h3>短险 <span class="premium-sub">已交保费合计</span>
                 <FieldTip field="premium.short-term" :icon="icons.help" :size="16" />
               </h3>
-              <div class="retention-premium-amount"><b>{{ data.shortPaid }}</b></div>
+              <div class="retention-premium-amount"><b>{{ overviewText(data.shortPaid) }}</b></div>
               <p class="premium-note">仅显示有效短险最近一期已交保费</p>
             </div>
           </div>
@@ -137,7 +137,7 @@
                   :icon="icons.help" :size="16" />
               </span>
               <div class="payout-amount-detail">
-                <b>{{ item.value }}</b>
+                <b>{{ overviewText(item.value) }}</b>
                 <button type="button" class="payout-detail-link" :aria-label="item.name + '详情'"
                   @click="openPayoutDetail(item.helpField)">详情 <img :src="icons.right" alt=""></button>
               </div>
@@ -146,7 +146,7 @@
           <div class="earnings-item earnings-future">
             <span>未来可领取</span>
             <div class="payout-amount-detail">
-              <b>{{ data.future }}</b>
+              <b>{{ overviewText(data.future) }}</b>
               <button type="button" class="payout-detail-link" aria-label="未来可领取详情"
                 @click="openPayoutDetail('payout.future')">详情 <img :src="icons.right" alt=""></button>
             </div>
@@ -317,7 +317,7 @@ const calculatedPolicies = computed(() => policies.filter(policy => resultPolicy
 // 保留原有 records.value + {} 兜底写法（真实项目 records 是 ref，JS 里必须 .value）；
 // 只在最后一步合并 receiveInfo，不要把原来的取值/兜底逻辑删掉。
 const data = computed(() => {
-  const source = records.value || records || {}
+  const source = records?.value || records || {}
   const base = source[activeId.value] || source[1] || {}
   return receiveInfo.value ? { ...base, ...receiveInfo.value } : base
 })
@@ -327,7 +327,7 @@ const showDebtCard = computed(() => amountNumber(data.value.debt) !== 0 || amoun
 // 给付金：当前已领取、当前可领取、未来可领取三者均为 0（含空值/千分位金额）时不显示整个模块。
 const showPayout = computed(() => amountNumber(data.value.received) !== 0 || amountNumber(data.value.available) !== 0 || amountNumber(data.value.future) !== 0)
 // 客户信息头像：只按客户信息自身的性别（顶层 gender，中文「男」/「女」）区分
-const customerAvatar = computed(() => customerInfo.gender === '女' ? icons.woman : icons.man)
+const customerAvatar = computed(() => customerInfo?.gender === '女' ? icons.woman : icons.man)
 const payouts = computed(() => data.value.payouts || defaultPayouts)
 const receivedPayouts = computed(() => {
   const names = { traditional: '传统给付金', survival: '生存金账户领取', dividend: '红利账户领取', universal: '万能账户领取', investment: '投连险账户领取' }
@@ -425,6 +425,10 @@ function togglePrivacy(scope = 'customer') {
   else privacyMasked.value = !privacyMasked.value
 }
 function onComplaintClick () { console.log('存在投诉记录，详情功能暂未开放') }
+function overviewText(value, unit = '') {
+  const text = String(value ?? '').trim()
+  return !text || text === '--' ? '--' : text + unit
+}
 function displayName(name, masked = privacyMasked.value) { return formatDisplayName(name, masked) }
 function displayMeta(meta) { return privacyMasked.value ? meta.replace(/\d+岁/, '**岁') : meta }
 function rememberPage(key) { navigationHistory.value = navigationHistory.value.filter(item => item !== key).concat(key) }
