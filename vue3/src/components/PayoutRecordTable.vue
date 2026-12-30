@@ -19,7 +19,19 @@
       <colgroup><col v-for="column in table.columns" :key="column.key" :style="{width:column.width+'px'}"></colgroup>
       <thead><tr><th v-for="column in table.columns" :key="column.key">{{ column.label }}</th></tr></thead>
       <tbody>
-        <tr v-for="row in table.rows" :key="row.id"><td v-for="column in table.columns" :key="column.key"><template v-if="column.key==='c0'&&row.beneficiaryId"><button type="button" class="payout-cell-link" :aria-label="'查看'+row[column.key]+'的生存金受益人账户'" @click="$emit('cell-action',row)">{{ displayName(row[column.key], masked) }}</button><button type="button" class="payout-masked-icon" :aria-label="masked?'显示姓名':'隐藏姓名'" :aria-pressed="String(!masked)" @click="$emit('toggle-mask')"><img :src="masked?hiddenIcon:visibleIcon" alt=""></button></template><template v-else>{{ row[column.key] }}</template></td></tr>
+        <tr v-for="row in table.rows" :key="row.id">
+          <td v-for="column in table.columns" :key="column.key">
+            <template v-if="column.key === 'name'">
+              <button v-if="row.name && row.scBenefitKey != null && row.scBenefitKey !== ''" type="button" class="payout-cell-link"
+                :aria-label="'查看'+displayName(row[column.key], masked)+'的生存金受益人账户'"
+                @click="$emit('cell-action',row)">{{ displayName(row[column.key], masked) }}</button>
+              <template v-else>{{ displayName(row[column.key], masked) }}</template>
+              <button v-if="row[column.key]" type="button" class="payout-masked-icon" :aria-label="masked?'显示姓名':'隐藏姓名'"
+                :aria-pressed="String(!masked)" @click="$emit('toggle-mask')"><img :src="masked?hiddenIcon:visibleIcon" alt=""></button>
+            </template>
+            <template v-else>{{ row[column.key] }}</template>
+          </td>
+        </tr>
         <tr v-if="!table.rows.length"><td :colspan="table.columns.length" class="payout-table-empty">{{ table.pending?'该保单的交易明细尚未提供':'暂无符合查询日期的记录' }}</td></tr>
       </tbody>
     </table>

@@ -145,7 +145,7 @@ export const payoutDetailEntries = {
 export const payoutModalTitles = {
   'payout-received': '已领取给付金', 'payout-traditional': '传统给付金',
   'payout-future': '未来可领取', 'payout-universal': '万能账户余额',
-  'payout-survival': '生存金账户余额', 'payout-beneficiary': '生存金受益人账户余额',
+  'payout-survival': '生存金账户余额', 'payout-beneficiary': '生存金受益人账户领取明细',
   'payout-investment': '投连账户价值', 'payout-dividend': '红利账户余额'
 }
 

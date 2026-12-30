@@ -11,6 +11,23 @@ import { fileURLToPath, URL } from 'node:url'
 const projectRoot = fileURLToPath(new URL('.', import.meta.url))
 const deliveryRoot = fileURLToPath(new URL('..', import.meta.url))
 
+// 独立预览工程没有内网模块。优先解析真实文件，缺失时明确报未接入，不提供模拟响应。
+const padServices = {
+  name: 'standalone-pad-services',
+  async resolveId (id) {
+    if (![projectRoot + 'src/apis/pad/policyRetention', projectRoot + 'src/view-accept/stores/global'].includes(id)) return
+    return await this.resolve(id, undefined, { skipSelf: true }) || '\0pad-services-unavailable'
+  },
+  load (id) {
+    if (id === '\0pad-services-unavailable') return `
+      export default {}
+      export function useGlobalStore () {
+        throw Object.assign(new Error('内网服务未接入'), { code: 'NOT_CONNECTED' })
+      }
+    `
+  }
+}
+
 // 交付目录的 index.html 需要支持 file:// 直接打开，因此把 module 脚本改为传统 defer 脚本
 const classicScript = {
   name: 'classic-script',
@@ -21,7 +38,7 @@ const classicScript = {
 }
 
 export default defineConfig({
-  plugins: [vue(), classicScript],
+  plugins: [vue(), classicScript, padServices],
   root: projectRoot,
   base: './',
   resolve: {

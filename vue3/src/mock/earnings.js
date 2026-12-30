@@ -10,23 +10,29 @@ export const previewAccounts = {
     investmentLinkedAccountBalance: '8,000.00',
     bonusAccountBalance: '2,025.00'
   },
-  async load ({ dataId, memberId, beneficiaryId, begDate, endDate }) {
+  async load ({ dataId, memberId, scBenefitKey, scBenefitName, begDate, endDate }) {
     const detail = samples[dataId]
     if (memberId !== '1' || !detail) return null
-    if (beneficiaryId && beneficiaryId !== detail.beneficiaryId) return null
+    if (dataId === 'beneficiary') {
+      const account = detail[scBenefitKey]
+      if (account?.records?.[0]?.survivalBeneficiary !== scBenefitName) return null
+      return JSON.parse(JSON.stringify(account))
+    }
     const result = JSON.parse(JSON.stringify(detail))
     const defaults = defaultQueryDates()
-    if (result.date) result.date = { start: defaults.begDate, end: defaults.endDate }
-    if (dataId === 'universal') {
-      begDate = begDate || defaults.begDate
-      endDate = endDate || defaults.endDate
-      result.begDate = begDate
-      result.endDate = endDate
-      for (const record of result.records) {
-        record.details = record.details.filter(row => row.transactionTime >= begDate && row.transactionTime <= endDate)
-      }
-      result.records = result.records.filter(record => record.details.length)
-    }
+    result.begDate = begDate || defaults.begDate
+    result.endDate = endDate || defaults.endDate
+    const source = dataId === 'dividend' ? result.cumulativeInterestGroup : result
+    const rowsKey = dataId === 'survival' ? 'accountDetails' : 'details'
+    const timeKey = dataId === 'investment' ? 'tradeTime' : 'transactionTime'
+    source.records = source.records.filter(record => {
+      record[rowsKey] = record[rowsKey].filter(row => {
+        const day = row[timeKey]
+        return day >= result.begDate && day <= result.endDate
+      })
+      return record[rowsKey].length
+    })
+    if (dataId === 'dividend') source.policyCount = source.records.length
     return result
   }
 }

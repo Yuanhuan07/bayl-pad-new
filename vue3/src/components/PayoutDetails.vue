@@ -22,7 +22,7 @@
         <p v-if="detail.date || detail.notice" class="payout-query-notice">{{ detail.notice || '时间筛选仅过滤下方保单及交易明细，不更新账户余额合计、收入合计、支出合计。' }}</p>
       </div>
       <section v-for="(group,groupIndex) in visibleGroups" :key="group.id" class="payout-detail-group" :class="{'payout-has-footer':detail.footer&&groupIndex===visibleGroups.length-1}">
-        <header v-if="group.title" class="payout-group-head"><h3>{{ group.title }}</h3><FieldTip v-if="group.description" :field="'payout.dividend.'+group.id" :binding="descriptionBinding(group)" :icon="icons.help" /></header>
+        <header v-if="group.title" class="payout-group-head"><h3>{{ group.title }}</h3><FieldTip v-if="group.description || group.id === 'accumulated'" :field="'payout.dividend.'+group.id" :binding="descriptionBinding(group)" :icon="icons.help" /></header>
         <div v-if="group.meta" class="payout-group-meta"><div v-for="item in group.meta" :key="item.label"><span>{{ item.label }}</span><b>{{ item.value }}</b></div></div>
         <article v-for="record in group.records" :key="record.id" class="payout-detail-record" :class="{'has-separated-scrollbar':kind==='payout-investment'&&expandedIds.includes(record.id)}" :data-record-id="record.id">
           <div class="payout-record-heading"><h4>{{ record.product }}</h4><strong v-if="record.amount">{{ record.amount }}</strong></div>
@@ -35,11 +35,11 @@
           </div>
           <template v-if="expandedIds.includes(record.id)">
             <div v-if="record.tabs" class="payout-record-tabs" role="tablist" :aria-label="record.product+'信息类型'"><button v-for="tab in record.tabs" :key="tab.id" type="button" role="tab" :aria-selected="String(activeTab(record)===tab.id)" :class="{active:activeTab(record)===tab.id}" @click="setTab(record.id,tab.id)">{{ tab.label }}</button></div>
-            <PayoutRecordTable :table="filteredTable(activeTable(record))" :label="record.product" :separate-scrollbar="kind==='payout-investment'" :masked="isMasked(record)" @toggle-mask="toggleRecordMask(record)" @cell-action="openBeneficiary(record,$event)" />
+            <PayoutRecordTable :table="filteredTable(activeTable(record))" :label="record.product" :separate-scrollbar="kind==='payout-investment'" :masked="isMasked(record)" @toggle-mask="toggleRecordMask(record)" @cell-action="openBeneficiary" />
           </template>
         </article>
       </section>
-      <p v-if="!visibleGroups.length" class="payout-pending">{{ kind === 'payout-universal' ? '暂无可领取万能账户信息' : '暂无符合查询日期的记录' }}</p>
+      <p v-if="!visibleGroups.some(group => group.records.length)" class="payout-pending">{{ emptyMessages[kind] || '暂无符合查询日期的记录' }}</p>
       <p v-if="detail.footer" class="payout-modal-footer">{{ detail.footer }}</p>
     </template>
   </div>
@@ -57,6 +57,13 @@ const props = defineProps({kind:{type:String,required:true},context:{type:Object
 const emit = defineEmits(['content-change','open-account'])
 const expandedIds = ref([]), tabs = ref({}), rangeStart = ref(''), rangeEnd = ref(''), rangeTouched = ref(false), maskedByRecord = ref({})
 const icons = {up:asset('展开向上.svg'),down:asset('下拉.svg'),hidden:asset('不可见2-黑色.svg'),visible:asset('可见状态-黑色.svg'),help:asset('help-circle.svg')}
+const emptyMessages = {
+  'payout-universal': '暂无可领取万能账户信息',
+  'payout-investment': '暂无可领取投连账户信息',
+  'payout-dividend': '无红利账户领取信息',
+  'payout-beneficiary': '暂无生存金受益人账户领取明细',
+  'payout-survival': '暂无可领取生存金账户信息'
+}
 const detail = computed(() => getPayoutDetail(props.kind,props.context))
 const dateError = computed(() => !!(rangeStart.value&&rangeEnd.value&&rangeStart.value>rangeEnd.value))
 function filteredTable (table) {
@@ -106,9 +113,8 @@ const toggleRecordMask = record => { maskedByRecord.value = { ...maskedByRecord.
 const payoutName = (value, record) => displayName(value, isMasked(record))
 const descriptionBinding = group => ({page:'payout-modal',business:'dividend',fieldId:group.id,memberId:props.context&&props.context.memberId,entryId:props.context&&props.context.accountId||'dividend',label:group.title,data:{description:group.description}})
 const summaryBinding = () => ({page:'payout-modal',business:props.kind.replace(/^payout-/,''),fieldId:detail.value.summary.tip,memberId:props.context&&props.context.memberId,entryId:props.context&&props.context.accountId||props.kind,label:detail.value.summary.label,value:detail.value.summary.value})
-function openBeneficiary (record,row) {
-  if(!row.beneficiaryId)return
-  emit('open-account',{memberId:props.context&&props.context.memberId,beneficiaryId:row.beneficiaryId,beneficiaryName:row.c0,parentAccountId:record.id,parentPolicyId:record.number})
+function openBeneficiary (row) {
+  emit('open-account', { scBenefitName: row.name, scBenefitKey: row.scBenefitKey })
 }
 </script>
 
