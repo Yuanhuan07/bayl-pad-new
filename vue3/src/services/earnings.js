@@ -30,7 +30,7 @@ export function buildUniversalDetail (data, dates, originalSummary) {
     id: 'universal-' + index,
     product: text(record.insuranceName),
     number: text(record.policyNo),
-    meta: [{ label: '账户余额(元)：', value: text(record.accountBalance) }],
+    meta: [{ label: '账户余额(元)：', value: record.accountBalance }],
     expanded: index === 0,
     table: {
       columns: universalColumns,
