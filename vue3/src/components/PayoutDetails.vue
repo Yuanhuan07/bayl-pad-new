@@ -118,7 +118,7 @@ function openBeneficiary (record,row) {
 .retention-upgrade .payout-query-summary,.retention-upgrade .payout-query-date{display:flex;align-items:center;gap:8px;min-width:0}
 .retention-upgrade .payout-query-summary>span,.retention-upgrade .payout-query-date>span:first-child{flex:none;color:#7e849f}
 .retention-upgrade .payout-query-summary>span{display:inline-flex;align-items:center;gap:4px}
-.retention-upgrade .payout-query-date .pad-query-date{flex:0 1 320px;width:320px}
+.retention-upgrade .payout-query-date .pad-query-date-host{flex:0 1 272px;width:auto}
 .retention-upgrade .payout-query-summary strong{color:#17204d;font-size:20px;line-height:24px;font-weight:600}
 .retention-upgrade .payout-query-inline{display:block}.retention-upgrade .payout-query-inline .payout-query-summary{flex-direction:row;align-items:baseline;gap:4px}
 .retention-upgrade .payout-query-inline .payout-query-summary strong{font-size:18px;line-height:24px;font-weight:500}
