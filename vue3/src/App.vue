@@ -217,11 +217,13 @@
         v-for="action in footerActions" :key="action"
         :class="{ primary: action === '我不想退了' || activeFooterAction === action }" @click="businessAction(action)">{{
           action }}</button></footer>
-    <BusinessModal v-if="modalKind" :key="modalKind + '-' + modalSession" :kind="modalKind"
+    <BusinessModal v-if="modalKind" :covered="!!beneficiaryContext" :key="modalKind + '-' + modalSession" :kind="modalKind"
       :initial-state="modalInitialState" :context="modalContext" :policies="policies" @close="closeModal" @open-account="openPayoutAccount"
       @feedback="toast" @confirm="confirmSurrenderReasons" />
+    <BusinessModal v-if="beneficiaryContext" kind="payout-beneficiary" :context="beneficiaryContext"
+      @close="beneficiaryContext = null" />
     <transition name="fade">
-      <div v-if="message" class="toast" :class="{ 'modal-feedback': modalKind === 'reason' }">{{ message }}</div>
+      <div v-if="message" class="toast" :class="{ 'modal-feedback': modalKind === 'reason' || modalContext?.dataId }">{{ message }}</div>
     </transition>
   </div>
 </template>
@@ -287,6 +289,8 @@ const modalKind = ref('')
 const modalSession = ref(0)
 const modalInitialState = ref(null)
 const modalContext = ref(null)
+const beneficiaryContext = ref(null)
+let payoutRequest = 0
 const noticePolicyId = ref('')
 const pendingReasonPolicyIds = ref([])
 const lastReasonSubmission = ref(null)
@@ -467,37 +471,32 @@ function openAdvanceRecords () {
   // TODO: 真实接口接入点 —— 若是异步接口，取数后先 setAdvancePaymentDetails(res || []) 再 openModal('advance-records')。
   openModal('advance-records')
 }
-function openModal(kind, context = null) { closeFieldTip(); modalInitialState.value = null; modalContext.value = context; modalSession.value++; modalKind.value = kind }
+function openModal(kind, context = null) { payoutRequest++; beneficiaryContext.value = null; closeFieldTip(); modalInitialState.value = null; modalContext.value = context; modalSession.value++; modalKind.value = kind }
 async function openPayoutDetail(fieldId, identity = {}) {
   const entry = payoutDetailEntries[fieldId]
   if (!entry) return
   const context = { ...identity, memberId: String(activeId.value), triggerId: fieldId, dataId: entry.dataId }
   const load = accountLoaders[entry.dataId]
   if (load) {
-    const pending = emptyText => ({ pending: true, emptyText, groups: [] })
-    const supportsRange = entry.dataId !== 'beneficiary'
-    const loading = { ...context, detail: pending('加载中…') }
-    openModal(entry.kind, loading)
-    const session = modalSession.value
+    const beneficiary = entry.dataId === 'beneficiary'
     async function query (dates) {
-      const previous = modalContext.value
-      if (dates) modalContext.value = loading
-      let detail
+      const request = ++payoutRequest
+      const current = () => request === payoutRequest && context.memberId === String(activeId.value)
       try {
         const params = dates ? { ...context, ...dates } : context
         const result = previewAccounts ? await previewAccounts.load(params) : await load(params)
-        detail = buildAccountDetail(entry.dataId, result, dates, previous.detail)
-      } catch (error) {
-        if (session !== modalSession.value || modalKind.value !== entry.kind) return
-        if (dates) {
-          modalContext.value = previous
-          toast('明细加载失败，请稍后重试')
+        if (!current()) return
+        const detail = buildAccountDetail(entry.dataId, result, dates, dates ? modalContext.value?.detail : undefined)
+        const next = { ...context, detail }
+        if (beneficiary) {
+          if (modalKind.value === 'payout-survival') beneficiaryContext.value = next
           return
         }
-        detail = pending(error?.code === 'NOT_CONNECTED' ? '账户详情接口尚未接入' : '明细加载失败，请稍后重试')
-      }
-      if (session === modalSession.value && modalKind.value === entry.kind) {
-        modalContext.value = { ...context, detail, queryRange: supportsRange ? query : undefined }
+        next.queryRange = query
+        if (dates) modalContext.value = next
+        else openModal(entry.kind, next)
+      } catch (error) {
+        if (current()) toast(error?.code === 'NOT_CONNECTED' ? '账户详情接口尚未接入' : '明细加载失败，请稍后重试')
       }
     }
     return query()
@@ -521,7 +520,7 @@ async function openPayoutDetail(fieldId, identity = {}) {
   openModal(entry.kind, context)
 }
 function openPayoutAccount(identity) { openPayoutDetail('payout.survival.beneficiary', identity) }
-function closeModal() { if (modalKind.value === 'reason') { clearTimeout(timer); message.value = '' }; modalKind.value = ''; modalInitialState.value = null; modalContext.value = null; pendingReasonPolicyIds.value = []; activeFooterAction.value = '' }
+function closeModal() { payoutRequest++; beneficiaryContext.value = null; if (modalKind.value === 'reason') { clearTimeout(timer); message.value = '' }; modalKind.value = ''; modalInitialState.value = null; modalContext.value = null; pendingReasonPolicyIds.value = []; activeFooterAction.value = '' }
 function openPolicyField(event) {
   if (!['cash-value', 'advance-interest', 'loan-interest'].includes(event.kind)) return
   const policy = policies.find(item => item.number === event.policyId)
@@ -703,6 +702,7 @@ onMounted(() => {
   notifyPreviewReady()
 })
 onBeforeUnmount(() => {
+  payoutRequest++
   if (previewMessageHandler) window.removeEventListener('message', previewMessageHandler)
   window.removeEventListener('resize', updatePayoutPointer)
   clearTimeout(timer)

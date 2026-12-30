@@ -18,12 +18,12 @@
   被引入：App.vue（openModal 时 <BusinessModal :kind=... />）。
 -->
 <template>
-  <div class="retention-modal-mask" :class="{'is-loan':isBottomModal}" @click.self="$emit('close')" @wheel="onMaskScroll" @touchmove="onMaskScroll">
-    <section ref="dialog" class="retention-modal" :class="['modal-'+kind,{'modal-design-sheet':isDesignSheet,'modal-loan':isPayoutSheet,'modal-payout-sheet':isPayoutSheet}]" role="dialog" aria-modal="true" aria-labelledby="retention-modal-title" tabindex="-1">
-      <header class="retention-modal-head"><h2 id="retention-modal-title">{{ title }}</h2><button ref="close" type="button" class="retention-modal-close" aria-label="关闭弹窗" @click="$emit('close')"><img :src="kind==='reason'?icons.reasonClose:isBottomModal?icons.loanClose:icons.close" alt=""></button></header>
+  <div class="retention-modal-mask" :inert="covered ? '' : null" :class="{'is-loan':isBottomModal}" @click.self="$emit('close')" @wheel="onMaskScroll" @touchmove="onMaskScroll">
+    <section ref="dialog" class="retention-modal" :class="['modal-'+kind,{'modal-design-sheet':isDesignSheet,'modal-loan':isPayoutSheet,'modal-payout-sheet':isPayoutSheet}]" role="dialog" aria-modal="true" :aria-labelledby="titleId" tabindex="-1">
+      <header class="retention-modal-head"><h2 :id="titleId">{{ title }}</h2><button ref="close" type="button" class="retention-modal-close" aria-label="关闭弹窗" @click="$emit('close')"><img :src="kind==='reason'?icons.reasonClose:isBottomModal?icons.loanClose:icons.close" alt=""></button></header>
       <div v-if="isBottomModal" class="retention-loan-body" :class="{'retention-design-body':isDesignSheet,'retention-interest-body':isInterestSheet}">
-        <div id="retention-loan-list" ref="loanScrollEl" class="retention-loan-scroll" role="region" :aria-label="title+'内容'" tabindex="0" @scroll.passive="updateLoanScrollbar">
-          <PayoutDetails v-if="isPayoutSheet" ref="loanTable" :kind="kind" :context="context" @content-change="$nextTick(updateLoanScrollbar)" @open-account="$emit('open-account',{...$event,returnFocus:previousFocus})" />
+        <div :id="listId" ref="loanScrollEl" class="retention-loan-scroll" role="region" :aria-label="title+'内容'" tabindex="0" @scroll.passive="updateLoanScrollbar">
+          <PayoutDetails v-if="isPayoutSheet" ref="loanTable" :kind="kind" :context="context" @content-change="$nextTick(updateLoanScrollbar)" @open-account="$emit('open-account',$event)" />
           <div v-else-if="kind==='loan'" ref="loanTable" class="retention-modal-table-scroll"><p v-if="!records.length" class="retention-design-empty">贷款记录：暂无对应数据</p><table v-else class="retention-record-table"><colgroup><col style="width:112px"><col style="width:64px"><col style="width:118px"><col style="width:88px"><col style="width:98px"><col style="width:192px"></colgroup><thead><tr><th v-for="label in ['日期','类型','金额(元)','贷款利率','渠道','保单号']" :key="label">{{ label }}</th></tr></thead><tbody><tr v-for="(record,index) in records" :key="index"><td>{{ record.date }}</td><td>{{ record.type }}</td><td>{{ record.amount }}</td><td>{{ record.rate }}</td><td>{{ record.channel }}</td><td>{{ record.policy }}</td></tr></tbody></table></div>
           <div v-else ref="loanTable" class="retention-design-content">
             <div v-if="kind==='advance-records'">
@@ -43,7 +43,7 @@
             </template>
           </div>
         </div>
-        <div v-if="loanScroll.max>0" ref="loanTrack" class="retention-loan-track" role="scrollbar" :aria-label="'滚动'+title" aria-controls="retention-loan-list" aria-orientation="vertical" aria-valuemin="0" :aria-valuemax="Math.round(loanScroll.max)" :aria-valuenow="Math.round(loanScroll.top)" tabindex="0" @pointerdown.prevent="onLoanTrackDown" @pointermove="dragLoanScrollbar" @pointerup="stopLoanDrag" @pointercancel="stopLoanDrag" @lostpointercapture="stopLoanDrag" @keydown="onLoanScrollKey"><span class="retention-loan-thumb" :style="{height:loanScroll.thumbHeight+'px',transform:'translateY('+loanScroll.thumbTop+'px)'}" aria-hidden="true"></span></div>
+        <div v-if="loanScroll.max>0" ref="loanTrack" class="retention-loan-track" role="scrollbar" :aria-label="'滚动'+title" :aria-controls="listId" aria-orientation="vertical" aria-valuemin="0" :aria-valuemax="Math.round(loanScroll.max)" :aria-valuenow="Math.round(loanScroll.top)" tabindex="0" @pointerdown.prevent="onLoanTrackDown" @pointermove="dragLoanScrollbar" @pointerup="stopLoanDrag" @pointercancel="stopLoanDrag" @lostpointercapture="stopLoanDrag" @keydown="onLoanScrollKey"><span class="retention-loan-thumb" :style="{height:loanScroll.thumbHeight+'px',transform:'translateY('+loanScroll.thumbTop+'px)'}" aria-hidden="true"></span></div>
       </div>
       <template v-else-if="kind==='reason'">
         <div class="retention-reason-content"><div class="retention-reason-options"><button v-for="option in reasonOptions" :key="option.value" type="button" class="retention-reason-option" :class="{checked:selectedReasons.includes(option.value)}" role="checkbox" :aria-checked="String(selectedReasons.includes(option.value))" @click="toggleReason(option.value)"><img :src="selectedReasons.includes(option.value)?icons.checked:icons.unchecked" alt=""><span>{{ option.label }}</span></button></div><textarea v-if="selectedReasons.includes('80')" v-model="otherDescription" class="retention-reason-description" maxlength="50" aria-label="其他原因说明" placeholder="其他原因说明"></textarea></div>
@@ -67,9 +67,11 @@ import { displayName } from '../utils/privacy'
 import { tipsState, closeFieldTip } from '../services/fieldTips'
 import PayoutDetails from './PayoutDetails.vue'
 import { payoutModalTitles } from '../data/payoutDetails'
-const props = defineProps({ kind: { type: String, required: true }, initialState: { type: Object, default: null }, context: { type: Object, default: null }, policies: { type: Array, default: null } })
+const props = defineProps({ covered: Boolean, kind: { type: String, required: true }, initialState: { type: Object, default: null }, context: { type: Object, default: null }, policies: { type: Array, default: null } })
 const emit = defineEmits(['close','open-account','feedback','confirm'])
 const instance = getCurrentInstance()
+const titleId = 'retention-modal-title-' + instance.uid
+const listId = 'retention-loan-list-' + instance.uid
 const $emit = emit, $nextTick = nextTick
 const dialog = ref(null), close = ref(null), loanScrollEl = ref(null), loanTable = ref(null), loanTrack = ref(null)
 const initial = props.initialState || {}
@@ -150,7 +152,7 @@ function onLoanScrollKey (event) {
   else if (movement[event.key] != null) { event.preventDefault(); scrollLoanTo(loanScroll.value.top+movement[event.key]) }
 }
 function onKeydown (event) {
-  if(event.defaultPrevented)return
+  if (props.covered || event.defaultPrevented) return
   if(event.key==='Escape'&&tipsState.field){closeFieldTip(true);event.preventDefault();return}
   if (event.key === 'Escape') emit('close')
   if (event.key !== 'Tab') return
