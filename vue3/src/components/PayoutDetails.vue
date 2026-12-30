@@ -1,7 +1,7 @@
 <!--
   PayoutDetails.vue —— 给付金详情内容（嵌在 BusinessModal 贴底弹窗内）
   职责：按 kind 渲染各类给付明细：已领取/传统/生存金/受益人/万能/投连/红利/未来可领取；
-        顶部有汇总金额与“查询日期”区间筛选（QueryDateRange + Vant 日历），筛选只过滤明细行、不更新合计；
+        顶部有汇总金额与“查询日期”区间筛选（QueryDateRange + Vant 日历），万能账户重新查询，其余账户只过滤明细行；
         每条明细可展开，表格由 PayoutRecordTable 渲染；姓名旁小眼睛按每条保单独立切换脱敏（maskedByRecord）。
   props：
     - kind: String，给付详情类型标识（必填）
@@ -18,8 +18,8 @@
       <div v-if="detail.date||detail.summary" class="payout-query" :class="{'payout-query-inline':!detail.date}">
         <div v-if="detail.summary" class="payout-query-summary"><span>{{ detail.summary.label }}<FieldTip v-if="detail.summary.tip" :field="'payout.summary.'+kind+'.'+detail.summary.tip" :binding="summaryBinding()" :icon="icons.help" /></span><strong>{{ detail.summary.value }}</strong></div>
         <div v-if="detail.date" class="payout-query-date"><span>查询日期</span><QueryDateRange :value="[rangeStart,rangeEnd]" @change="setRange" /></div>
-        <p v-if="dateError" class="payout-date-error" role="alert">开始日期不能晚于结束日期</p>
-        <p v-if="detail.notice" class="payout-query-notice">{{ detail.notice }}</p>
+        <p v-if="dateError" class="payout-date-error" role="alert">结束日期不可以小于开始日期</p>
+        <p v-if="detail.date || detail.notice" class="payout-query-notice">{{ detail.notice || '时间筛选仅过滤下方保单及交易明细，不更新账户余额合计、收入合计、支出合计。' }}</p>
       </div>
       <section v-for="(group,groupIndex) in visibleGroups" :key="group.id" class="payout-detail-group" :class="{'payout-has-footer':detail.footer&&groupIndex===visibleGroups.length-1}">
         <header v-if="group.title" class="payout-group-head"><h3>{{ group.title }}</h3><FieldTip v-if="group.description" :field="'payout.dividend.'+group.id" :binding="descriptionBinding(group)" :icon="icons.help" /></header>
@@ -39,7 +39,7 @@
           </template>
         </article>
       </section>
-      <p v-if="!visibleGroups.length" class="payout-pending">暂无符合查询日期的记录</p>
+      <p v-if="!visibleGroups.length" class="payout-pending">{{ kind === 'payout-universal' ? '暂无可领取万能账户信息' : '暂无符合查询日期的记录' }}</p>
       <p v-if="detail.footer" class="payout-modal-footer">{{ detail.footer }}</p>
     </template>
   </div>
@@ -89,7 +89,17 @@ const activeTab = record => tabs.value[record.id] || (record.tabs&&record.tabs[0
 const setTab = (id,tab) => { tabs.value[id]=tab;contentChanged() }
 const activeTable = record => record.tabs?record.tabs.find(tab=>tab.id===activeTab(record)).table:record.table
 const changeRange = () => { rangeTouched.value=true;contentChanged() }
-const setRange = value => { rangeStart.value=value[0]||'';rangeEnd.value=value[1]||'';changeRange() }
+function setRange ([start, end]) {
+  if (props.context?.queryRange) {
+    if (start && end && start <= end) {
+      props.context.queryRange({ begDate: start.replace(/-/g, '/'), endDate: end.replace(/-/g, '/') })
+    }
+    return
+  }
+  rangeStart.value = start || ''
+  rangeEnd.value = end || ''
+  changeRange()
+}
 // 每条保单（record）独立脱敏：默认全打码，各自的小眼睛只切换自己那条
 const isMasked = record => maskedByRecord.value[record.id] !== false
 const toggleRecordMask = record => { maskedByRecord.value = { ...maskedByRecord.value, [record.id]: !isMasked(record) };contentChanged() }
@@ -112,7 +122,7 @@ function openBeneficiary (record,row) {
 .retention-upgrade .payout-query-summary strong{color:#17204d;font-size:20px;line-height:24px;font-weight:600}
 .retention-upgrade .payout-query-inline{display:block}.retention-upgrade .payout-query-inline .payout-query-summary{flex-direction:row;align-items:baseline;gap:4px}
 .retention-upgrade .payout-query-inline .payout-query-summary strong{font-size:18px;line-height:24px;font-weight:500}
-.retention-upgrade .payout-query .payout-query-notice{margin:0;color:#ff752a;font-size:16px;line-height:22px}
+.retention-upgrade .payout-query .payout-query-notice{grid-column:1/-1;margin:0;color:#ff752a;font-size:16px;line-height:22px}
 .retention-upgrade .payout-date-error{grid-column:1/-1;margin:0;color:#ff5257}
 .retention-upgrade .payout-detail-group{min-width:0}.retention-upgrade .payout-detail-group+.payout-detail-group{margin:0 -24px;padding:16px 24px 0;border-top:12px solid #f2f3f5}
 .retention-upgrade .payout-query+.payout-detail-group{padding-top:16px}

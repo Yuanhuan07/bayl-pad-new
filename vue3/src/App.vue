@@ -242,7 +242,7 @@ import { policies, calculationTypes, initialPolicySelection, warmNoticeResponse 
 import { previewCalculationActions, previewSurrenderVariants, createCalculationPreview, createDetailPreview, createReasonPreview } from './data/previewScenarios'
 import { closeFieldTip } from './services/fieldTips'
 import { payoutDetailEntries } from './data/payoutDetails'
-import { accountLoaders } from './services/earnings'
+import { accountLoaders, buildUniversalDetail } from './services/earnings'
 import { getPolicyModalData, setAdvancePaymentDetails } from './data/policyModals'
 import { customerInfo, familyPeople, overviewRecords } from './data/mockData'
 import { buildReceiveInfo, buildWarmNoticeItems } from './utils/dataAdapter'
@@ -475,19 +475,33 @@ async function openPayoutDetail(fieldId, identity = {}) {
   const load = accountLoaders[entry.dataId]
   if (load) {
     const pending = emptyText => ({ pending: true, emptyText, groups: [] })
-    openModal(entry.kind, { ...context, detail: pending('加载中…') })
+    const universal = entry.dataId === 'universal'
+    const loading = { ...context, detail: pending('加载中…') }
+    openModal(entry.kind, loading)
     const session = modalSession.value
-    let detail
-    try {
-      const result = previewAccounts ? await previewAccounts.load(context) : await load(context)
-      detail = result?.groups?.length ? result : pending('暂无账户明细')
-    } catch (error) {
-      detail = pending(error.code === 'NOT_CONNECTED' ? '账户详情接口尚未接入' : '明细加载失败，请稍后重试')
+    async function query (dates) {
+      const previous = modalContext.value
+      if (dates) modalContext.value = loading
+      let detail
+      try {
+        const params = dates ? { ...context, ...dates } : context
+        const result = previewAccounts ? await previewAccounts.load(params) : await load(params)
+        if (universal) detail = buildUniversalDetail(result, dates, previous.detail.summary)
+        else detail = result?.groups?.length ? result : pending('暂无账户明细')
+      } catch (error) {
+        if (session !== modalSession.value || modalKind.value !== entry.kind) return
+        if (dates) {
+          modalContext.value = previous
+          toast('明细加载失败，请稍后重试')
+          return
+        }
+        detail = pending(error?.code === 'NOT_CONNECTED' ? '账户详情接口尚未接入' : '明细加载失败，请稍后重试')
+      }
+      if (session === modalSession.value && modalKind.value === entry.kind) {
+        modalContext.value = { ...context, detail, queryRange: universal ? query : undefined }
+      }
     }
-    if (session === modalSession.value && modalKind.value === entry.kind) {
-      modalContext.value = { ...context, detail }
-    }
-    return
+    return query()
   }
   if (fieldId === 'payout.available.traditional') {
     if (amountNumber(payouts.value.find(item => item.helpField === fieldId)?.value) === 0) {

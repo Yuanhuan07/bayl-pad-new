@@ -11,8 +11,8 @@
 <template>
   <div class="pad-query-date-host">
     <button type="button" class="pad-query-date" aria-haspopup="dialog" :aria-expanded="String(opened)" :aria-label="'查询日期区间 '+display" @click="openCalendar">
+      <span class="pad-query-date-text">{{ display }}</span>
       <img class="pad-query-calendar-icon" :src="calendarIcon" alt="">
-      <span class="pad-query-date-text" :class="{ placeholder: !hasValue }">{{ display }}</span>
     </button>
     <van-calendar
       :key="calendarKey"
@@ -23,8 +23,9 @@
       confirm-text="确定"
       teleport="body"
       :allow-same-day="true"
-      :min-date="minDate"
-      :max-date="maxDate"
+      ref="calendar"
+      switch-mode="year-month"
+      @select="checkSelection"
       :default-date="defaultDates"
       @update:show="setOpen"
       @confirm="selectRange"
@@ -35,6 +36,7 @@
 <script setup>
 import { ref, computed, onBeforeUnmount } from 'vue'
 import { Calendar as VanCalendar, showToast } from 'vant'
+import { defaultQueryDates, queryDateError } from '../utils/queryDates'
 import { asset } from '../asset'
 import { closeFieldTip } from '../services/fieldTips'
 const props = defineProps({ value: { type: Array, required: true } })
@@ -48,12 +50,13 @@ const toKey = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padSt
 const toDisplay = value => value ? String(value).replace(/-/g, '/') : ''
 const opened = ref(false)
 const calendarIcon = asset('icon-rili.svg')
-const minDate = new Date(2020, 0, 1), maxDate = new Date(2030, 11, 31)
-const start = computed(() => props.value && props.value[0] ? props.value[0] : '')
-const end = computed(() => props.value && props.value[1] ? props.value[1] : '')
-const hasValue = computed(() => !!(start.value || end.value))
-const display = computed(() => hasValue.value ? `${toDisplay(start.value) || '开始日期'} — ${toDisplay(end.value) || '结束日期'}` : '开始日期 — 结束日期')
-const defaultDates = computed(() => { const s = toDate(start.value) || minDate; const e = toDate(end.value) || s; return [s, e] })
+const calendar = ref(null)
+let firstDay = null
+const defaults = defaultQueryDates()
+const start = computed(() => props.value?.[0] || defaults.begDate)
+const end = computed(() => props.value?.[1] || defaults.endDate)
+const display = computed(() => `${toDisplay(start.value)} — ${toDisplay(end.value)}`)
+const defaultDates = computed(() => [toDate(start.value), toDate(end.value)])
 const calendarKey = computed(() => `${start.value}_${end.value}`)
 function onCalendarKeydown (event) {
   if (event.key !== 'Escape') return
@@ -62,24 +65,30 @@ function onCalendarKeydown (event) {
   setOpen(false)
 }
 function setOpen (value) {
+  if (value) calendar.value?.reset(defaultDates.value)
+  firstDay = null
   opened.value = value
   document.removeEventListener('keydown', onCalendarKeydown, true)
   if (value) { closeFieldTip(); document.addEventListener('keydown', onCalendarKeydown, true) }
 }
 const openCalendar = () => setOpen(true)
-function selectRange (dates) {
-  const list = Array.isArray(dates) ? dates : [dates]
-  const s = list[0] ? toDate(toKey(list[0])) : null
-  const e = list[1] ? toDate(toKey(list[1])) : null
-  // 通用查询时间规则：开始-结束相差大于 10 年时阻断，提示「最大支持查询时间区间为 10 年」。
-  if (s && e) {
-    const limit = new Date(s.getFullYear() + 10, s.getMonth(), s.getDate())
-    if (e > limit) {
-      showToast('最大支持查询时间区间为 10 年')
-      return
-    }
+function validRange (start, end) {
+  const message = queryDateError(start, end)
+  if (message) showToast({ message, className: 'pad-query-date-toast' })
+  return !message
+}
+function checkSelection ([start, end]) {
+  // Vant 会把早于起始日的第二次点击当作重新选择起始日。
+  if (firstDay && !end && start < firstDay) {
+    validRange(firstDay, start)
+    calendar.value.reset([firstDay])
+    return
   }
-  emit('change', [list[0] ? toKey(list[0]) : '', list[1] ? toKey(list[1]) : ''])
+  firstDay = end ? null : start
+}
+function selectRange ([start, end]) {
+  if (!start || !end || !validRange(start, end)) return
+  emit('change', [toKey(start), toKey(end)])
   setOpen(false)
 }
 onBeforeUnmount(() => document.removeEventListener('keydown', onCalendarKeydown, true))
@@ -91,10 +100,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onCalendarKeydown,
 .pad-query-date:hover,.pad-query-date:focus-visible{border-color:#0066f5;box-shadow:0 0 0 3px rgba(0,102,245,.08);outline:0}
 .pad-query-calendar-icon{width:16px;height:16px;flex:none}
 .pad-query-date-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pad-query-date-text.placeholder{color:#8a94ad}
 </style>
 <style lang="scss">
 /* 日历浮层 teleport 到 body，脱离 .retention-upgrade 容器，故用组件独有类名 .pad-query-calendar 限定作用域 */
+.pad-query-date-toast.van-toast{z-index:25002!important}
 .pad-query-calendar.van-popup{z-index:25001!important;--van-primary-color:#0066f5}
 .pad-query-calendar .van-calendar__header-title{font-weight:500}
 </style>

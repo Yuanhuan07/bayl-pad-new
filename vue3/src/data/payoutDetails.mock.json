@@ -786,169 +786,42 @@
     ]
   },
   "universal": {
-    "title": "万能账户余额",
-    "sourceNodes": [
-      "25:07841"
-    ],
-    "summary": {
-      "label": "账户余额合计",
-      "value": "4,000.00元",
-      "boxed": true
-    },
-    "date": {
-      "start": "2025-08-25",
-      "end": "2026-08-25"
-    },
-    "notice": "*时间筛选仅过滤下方保单及交易明细，不更新账户余额合计、收入合计、支出合计。",
-    "groups": [
+    "totalAmt": "4,000.00",
+    "begDate": "2026/01/01",
+    "endDate": "2026/12/31",
+    "records": [
       {
-        "id": "universal",
-        "records": [
+        "insuranceName": "太保鑫管家（2026）养老年金保险（万能型）",
+        "policyNo": "714291412343222",
+        "accountBalance": "2,000.00",
+        "details": [
           {
-            "id": "universal-a",
-            "product": "太保鑫管家（2026）养老年金保险（万能型）",
-            "number": "714291412343222",
-            "meta": [
-              {
-                "label": "账户余额(元)：",
-                "value": "2,000.00"
-              },
-              {
-                "label": "收入合计(元)：",
-                "value": "4,000.00"
-              },
-              {
-                "label": "支出合计(元)：",
-                "value": "2,000.00"
-              }
-            ],
-            "expanded": true,
-            "table": {
-              "sourceNode": "25:07891",
-              "columns": [
-                {
-                  "key": "c0",
-                  "label": "交易类型",
-                  "width": 120
-                },
-                {
-                  "key": "c1",
-                  "label": "交易时间",
-                  "width": 136
-                },
-                {
-                  "key": "c2",
-                  "label": "交易金额(元)",
-                  "width": 144
-                },
-                {
-                  "key": "c3",
-                  "label": "结算利率",
-                  "width": 112
-                },
-                {
-                  "key": "c4",
-                  "label": "摘要",
-                  "width": 160
-                }
-              ],
-              "dateKey": "c1",
-              "rows": [
-                {
-                  "id": "25:07891-row-0",
-                  "c0": "账户支出",
-                  "c1": "2026/03/12",
-                  "c2": "-2,000.00",
-                  "c3": "2.0%",
-                  "c4": "部分领取"
-                },
-                {
-                  "id": "25:07891-row-1",
-                  "c0": "账户收入",
-                  "c1": "2026/02/12",
-                  "c2": "+4,000.00",
-                  "c3": "2.0%",
-                  "c4": "基本保费"
-                },
-                {
-                  "id": "25:07891-row-2",
-                  "c0": "账户收入",
-                  "c1": "2025/09/12",
-                  "c2": "+3,000.00",
-                  "c3": "2.0%",
-                  "c4": "基本保费"
-                },
-                {
-                  "id": "25:07891-row-3",
-                  "c0": "账户支出",
-                  "c1": "2024/12/12",
-                  "c2": "-1,500.00",
-                  "c3": "2.0%",
-                  "c4": "部分领取"
-                },
-                {
-                  "id": "25:07891-row-4",
-                  "c0": "账户收入",
-                  "c1": "2026/06/12",
-                  "c2": "+2,000.00",
-                  "c3": "2.0%",
-                  "c4": "转入"
-                }
-              ]
-            }
+            "transactionType": "支出",
+            "transactionTime": "2026/03/12",
+            "transactionAmount": "-2,000.00",
+            "settlementRate": "2.0%",
+            "summary": "部分领取"
           },
           {
-            "id": "universal-b",
-            "product": "太保鑫管家（2026）养老年金保险（万能型）",
-            "number": "714291412343228",
-            "meta": [
-              {
-                "label": "账户余额(元)：",
-                "value": "2,000.00"
-              },
-              {
-                "label": "收入合计(元)：",
-                "value": "4,000.00"
-              },
-              {
-                "label": "支出合计(元)：",
-                "value": "2,000.00"
-              }
-            ],
-            "expanded": false,
-            "table": {
-              "sourceNode": null,
-              "columns": [
-                {
-                  "key": "c0",
-                  "label": "交易类型",
-                  "width": 120
-                },
-                {
-                  "key": "c1",
-                  "label": "交易时间",
-                  "width": 136
-                },
-                {
-                  "key": "c2",
-                  "label": "交易金额(元)",
-                  "width": 144
-                },
-                {
-                  "key": "c3",
-                  "label": "结算利率",
-                  "width": 112
-                },
-                {
-                  "key": "c4",
-                  "label": "摘要",
-                  "width": 160
-                }
-              ],
-              "dateKey": "c1",
-              "rows": [],
-              "pending": true
-            }
+            "transactionType": "收入",
+            "transactionTime": "2026/02/12",
+            "transactionAmount": "4,000.00",
+            "settlementRate": "2.0",
+            "summary": "基本保费"
+          }
+        ]
+      },
+      {
+        "insuranceName": "太保鑫管家（2026）养老年金保险（万能型）",
+        "policyNo": "714291412343228",
+        "accountBalance": "2,000.00",
+        "details": [
+          {
+            "transactionType": "收入",
+            "transactionTime": "2026/06/12",
+            "transactionAmount": "2,000.00",
+            "settlementRate": 0,
+            "summary": "转入保费"
           }
         ]
       }
