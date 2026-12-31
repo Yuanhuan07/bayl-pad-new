@@ -28,8 +28,14 @@ export function loadSurvivalDetail (context) {
   return queryAccountDetail('querySurvivalAccountDetail', dateParams(context))
 }
 
-export function loadSurvivalBeneficiaryDetail ({ scBenefitName, scBenefitKey }) {
-  return queryAccountDetail('querySurvivalBeneficiaryDetail', { scBenefitName, scBenefitKey })
+export function loadSurvivalBeneficiaryDetail (context) {
+  return queryAccountDetail('querySurvivalBeneficiaryDetail', {
+    scBenefitInsuranceName: context.scBenefitInsuranceName,
+    scBenefitPolicyNo: context.scBenefitPolicyNo,
+    scBenefitAccountBalance: context.scBenefitAccountBalance,
+    scBenefitName: context.scBenefitName,
+    scBenefitKey: context.scBenefitKey
+  })
 }
 
 export function loadInvestmentDetail (context) {

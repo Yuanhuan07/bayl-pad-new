@@ -35,7 +35,7 @@
           </div>
           <template v-if="expandedIds.includes(record.id)">
             <div v-if="record.tabs" class="payout-record-tabs" role="tablist" :aria-label="record.product+'信息类型'"><button v-for="tab in record.tabs" :key="tab.id" type="button" role="tab" :aria-selected="String(activeTab(record)===tab.id)" :class="{active:activeTab(record)===tab.id}" @click="setTab(record.id,tab.id)">{{ tab.label }}</button></div>
-            <PayoutRecordTable :table="filteredTable(activeTable(record))" :label="record.product" :separate-scrollbar="kind==='payout-investment'" :masked="isMasked(record)" @toggle-mask="toggleRecordMask(record)" @cell-action="openBeneficiary" />
+            <PayoutRecordTable :table="filteredTable(activeTable(record))" :label="record.product" :separate-scrollbar="kind==='payout-investment'" :masked="isMasked(record)" @toggle-mask="toggleRecordMask(record)" @cell-action="openBeneficiary(record, $event)" />
           </template>
         </article>
       </section>
@@ -113,8 +113,14 @@ const toggleRecordMask = record => { maskedByRecord.value = { ...maskedByRecord.
 const payoutName = (value, record) => displayName(value, isMasked(record))
 const descriptionBinding = group => ({page:'payout-modal',business:'dividend',fieldId:group.id,memberId:props.context&&props.context.memberId,entryId:props.context&&props.context.accountId||'dividend',label:group.title,data:{description:group.description}})
 const summaryBinding = () => ({page:'payout-modal',business:props.kind.replace(/^payout-/,''),fieldId:detail.value.summary.tip,memberId:props.context&&props.context.memberId,entryId:props.context&&props.context.accountId||props.kind,label:detail.value.summary.label,value:detail.value.summary.value})
-function openBeneficiary (row) {
-  emit('open-account', { scBenefitName: row.name, scBenefitKey: row.scBenefitKey })
+function openBeneficiary (record, row) {
+  emit('open-account', {
+    scBenefitInsuranceName: record.product,
+    scBenefitPolicyNo: record.number,
+    scBenefitAccountBalance: row.accountBalance,
+    scBenefitName: row.name,
+    scBenefitKey: row.scBenefitKey
+  })
 }
 </script>
 
